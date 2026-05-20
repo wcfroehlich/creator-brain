@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Navbar from "../components/Navbar";
 
 type ScoreCardProps = {
@@ -42,6 +42,9 @@ export default function Home() {
   const [content, setContent] = useState("");
 
   const [analytics, setAnalytics] = useState("");
+  const [creatorName, setCreatorName] = useState("");
+  const [mainPlatform, setMainPlatform] = useState("");
+  const [contentNiche, setContentNiche] = useState("");
 
   const [analysis, setAnalysis] = useState(
     "Paste a caption, script, or content idea, then click Review Content."
@@ -164,6 +167,43 @@ export default function Home() {
   }
 
   // =========================
+// LOAD SAVED PROFILE
+// Runs once when page loads
+// =========================
+
+useEffect(() => {
+  const savedCreatorName = localStorage.getItem("creatorName");
+  const savedPlatform = localStorage.getItem("mainPlatform");
+  const savedNiche = localStorage.getItem("contentNiche");
+
+  if (savedCreatorName) {
+    setCreatorName(savedCreatorName);
+  }
+
+  if (savedPlatform) {
+    setMainPlatform(savedPlatform);
+  }
+
+  if (savedNiche) {
+    setContentNiche(savedNiche);
+  }
+}, []);
+
+
+// =========================
+// SAVE PROFILE CHANGES
+// Runs whenever values change
+// =========================
+
+useEffect(() => {
+  localStorage.setItem("creatorName", creatorName);
+
+  localStorage.setItem("mainPlatform", mainPlatform);
+
+  localStorage.setItem("contentNiche", contentNiche);
+
+}, [creatorName, mainPlatform, contentNiche]);
+  // =========================
   // PAGE UI
   // Everything inside return() is what appears on the page.
   // =========================
@@ -225,20 +265,26 @@ export default function Home() {
           <h2 className="text-2xl font-semibold mb-4">Creator Profile</h2>
 
           <div className="space-y-3">
-            <input
-              className="w-full bg-zinc-800 p-3 rounded-xl"
-              placeholder="Creator Name"
-            />
+          <input
+            className="w-full bg-zinc-800 p-3 rounded-xl"
+            placeholder="Creator Name"
+            value={creatorName}
+            onChange={(e) => setCreatorName(e.target.value)}
+           />
 
-            <input
-              className="w-full bg-zinc-800 p-3 rounded-xl"
-              placeholder="Main Platform"
-            />
+           <input
+             className="w-full bg-zinc-800 p-3 rounded-xl"
+             placeholder="Main Platform"
+             value={mainPlatform}
+             onChange={(e) => setMainPlatform(e.target.value)}
+             />
 
-            <input
-              className="w-full bg-zinc-800 p-3 rounded-xl"
-              placeholder="Content Niche"
-            />
+          <input
+            className="w-full bg-zinc-800 p-3 rounded-xl"
+            placeholder="Content Niche"
+            value={contentNiche}
+            onChange={(e) => setContentNiche(e.target.value)}
+           />
           </div>
         </div>
 
