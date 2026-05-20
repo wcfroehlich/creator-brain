@@ -1,23 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
-type ScoreCardProps = {
-  title: string;
-  score: number;
-  feedback: string;
-  color: string;
-};
-
-function ScoreCard({ title, score, feedback, color }: ScoreCardProps) {
-  return (
-    <div className="bg-zinc-900 rounded-2xl p-6 border border-zinc-800">
-      <h2 className="text-xl font-semibold mb-2">{title}</h2>
-      <p className={`text-5xl font-bold ${color}`}>{score}</p>
-      <p className="text-zinc-400 mt-2">{feedback}</p>
-    </div>
-  );
-}
+import ScoreCard from "../components/ScoreCard";
+import DashboardCard from "../components/DashboardCard";
 
 export default function Home() {
   // =========================
@@ -207,9 +192,8 @@ export default function Home() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-zinc-900 rounded-2xl p-6 border border-zinc-800">
-          <h2 className="text-2xl font-semibold mb-4">Creator Profile</h2>
-
+      <DashboardCard title="Creator Profile">
+          
           <div className="space-y-3">
             <input
               className="w-full bg-zinc-800 p-3 rounded-xl"
@@ -232,10 +216,9 @@ export default function Home() {
               onChange={(e) => setContentNiche(e.target.value)}
             />
           </div>
-        </div>
+      </DashboardCard>
 
-        <div className="bg-zinc-900 rounded-2xl p-6 border border-zinc-800">
-          <h2 className="text-2xl font-semibold mb-4">Analytics Snapshot</h2>
+      <DashboardCard title="Analytics Snapshot">
 
           <textarea
             className="w-full h-40 bg-zinc-800 p-3 rounded-xl"
@@ -250,10 +233,9 @@ export default function Home() {
           >
             {isAnalyzing ? "Analyzing..." : "Analyze Analytics"}
           </button>
-        </div>
+          </DashboardCard>
 
-        <div className="bg-zinc-900 rounded-2xl p-6 border border-zinc-800">
-          <h2 className="text-2xl font-semibold mb-4">Content Review</h2>
+          <DashboardCard title="Content Review">
 
           <textarea
             className="w-full h-40 bg-zinc-800 p-3 rounded-xl"
@@ -268,17 +250,15 @@ export default function Home() {
           >
             {isAnalyzing ? "Analyzing..." : "Review Content"}
           </button>
-        </div>
+          </DashboardCard>
 
-        <div className="bg-zinc-900 rounded-2xl p-6 border border-zinc-800">
-          <h2 className="text-2xl font-semibold mb-4">Content Review Result</h2>
+          <DashboardCard title="Content Review Result">
           <p className="text-zinc-300">{contentAnalysis}</p>
-        </div>
+          </DashboardCard>
 
-        <div className="bg-zinc-900 rounded-2xl p-6 border border-zinc-800 md:col-span-2">
-          <h2 className="text-2xl font-semibold mb-4">Analytics Result</h2>
+          <DashboardCard title="Analytics Result">
           <p className="text-zinc-300">{analyticsAnalysis}</p>
-        </div>
+          </DashboardCard>
       </div>
     </main>
   );
