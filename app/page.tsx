@@ -1,6 +1,37 @@
 "use client";
 
 import { useState } from "react";
+import Navbar from "../components/Navbar";
+
+type ScoreCardProps = {
+  title: string;
+  score: number;
+  feedback: string;
+  color: string;
+};
+
+function ScoreCard({
+  title,
+  score,
+  feedback,
+  color,
+}: ScoreCardProps) {
+  return (
+    <div className="bg-zinc-900 rounded-2xl p-6 border border-zinc-800">
+      <h2 className="text-xl font-semibold mb-2">
+        {title}
+      </h2>
+
+      <p className={`text-5xl font-bold ${color}`}>
+        {score}
+      </p>
+
+      <p className="text-zinc-400 mt-2">
+        {feedback}
+      </p>
+    </div>
+  );
+}
 
 export default function Home() {
   // =========================
@@ -138,7 +169,9 @@ export default function Home() {
   // =========================
 
   return (
-    <main className="min-h-screen bg-black text-white p-8">
+    <>
+        
+      <main className="min-h-screen bg-black text-white p-8">
       {/* =========================
           HEADER SECTION
       ========================= */}
@@ -156,44 +189,27 @@ export default function Home() {
       ========================= */}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-        {/* Content Score Card */}
-        <div className="bg-zinc-900 rounded-2xl p-6 border border-zinc-800">
-          <h2 className="text-xl font-semibold mb-2">Content Score</h2>
+         
+         <ScoreCard
+          title="Content Score"
+          score={contentScore}
+          feedback={getContentFeedback(contentScore)}
+          color={getScoreColor(contentScore)}
+         />
 
-          <p className={`text-5xl font-bold ${getScoreColor(contentScore)}`}>
-            {contentScore}
-          </p>
+         <ScoreCard
+          title="Hook Strength"
+          score={hookScore}
+          feedback={getHookFeedback(hookScore)}
+          color={getScoreColor(hookScore)}
+         />
 
-          <p className="text-zinc-400 mt-2">
-            {getContentFeedback(contentScore)}
-          </p>
-        </div>
-
-        {/* Hook Score Card */}
-        <div className="bg-zinc-900 rounded-2xl p-6 border border-zinc-800">
-          <h2 className="text-xl font-semibold mb-2">Hook Strength</h2>
-
-          <p className={`text-5xl font-bold ${getScoreColor(hookScore)}`}>
-            {hookScore}
-          </p>
-
-          <p className="text-zinc-400 mt-2">
-            {getHookFeedback(hookScore)}
-          </p>
-        </div>
-
-        {/* Retention Score Card */}
-        <div className="bg-zinc-900 rounded-2xl p-6 border border-zinc-800">
-          <h2 className="text-xl font-semibold mb-2">Retention Potential</h2>
-
-          <p className={`text-5xl font-bold ${getScoreColor(retentionScore)}`}>
-            {retentionScore}
-          </p>
-
-          <p className="text-zinc-400 mt-2">
-            {getRetentionFeedback(retentionScore)}
-          </p>
-        </div>
+         <ScoreCard
+          title="Retention Potential"
+          score={retentionScore}
+          feedback={getRetentionFeedback(retentionScore)}
+          color={getScoreColor(retentionScore)}
+          />
       </div>
 
       {/* =========================
@@ -280,6 +296,7 @@ export default function Home() {
           <p className="text-zinc-300">{analysis}</p>
         </div>
       </div>
-    </main>
+      </main>
+  </>
   );
 }
