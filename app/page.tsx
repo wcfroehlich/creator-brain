@@ -3,12 +3,16 @@
 import { useEffect, useState } from "react";
 import ScoreCard from "../components/ScoreCard";
 import DashboardCard from "../components/DashboardCard";
+import {
+  scoreContentIdea,
+  generateContentAnalysis,
+  getHookFeedback,
+  getRetentionFeedback,
+  getContentFeedback,
+  getScoreColor,
+} from "../lib/scoring";
 
 export default function Home() {
-  // =========================
-  // STATE VARIABLES
-  // =========================
-
   const [content, setContent] = useState("");
   const [analytics, setAnalytics] = useState("");
 
@@ -32,10 +36,6 @@ export default function Home() {
 
   const [hasLoadedSavedData, setHasLoadedSavedData] = useState(false);
 
-  // =========================
-  // LOAD SAVED DATA
-  // =========================
-
   useEffect(() => {
     const savedCreatorName = localStorage.getItem("creatorName");
     const savedPlatform = localStorage.getItem("mainPlatform");
@@ -51,10 +51,6 @@ export default function Home() {
 
     setHasLoadedSavedData(true);
   }, []);
-
-  // =========================
-  // SAVE DATA
-  // =========================
 
   useEffect(() => {
     if (!hasLoadedSavedData) return;
@@ -73,41 +69,11 @@ export default function Home() {
     hasLoadedSavedData,
   ]);
 
-  // =========================
-  // HELPER FUNCTIONS
-  // =========================
-
-  function getHookFeedback(score: number) {
-    if (score >= 90) return "Excellent hook. Strong curiosity and emotional pull.";
-    if (score >= 75) return "Solid hook, but could create more urgency.";
-    return "Hook needs a stronger opening and clearer payoff.";
-  }
-
-  function getRetentionFeedback(score: number) {
-    if (score >= 90) return "High retention potential with strong pacing.";
-    if (score >= 75) return "Good pacing, but some sections may lose attention.";
-    return "Content pacing may struggle to hold viewers.";
-  }
-
-  function getContentFeedback(score: number) {
-    if (score >= 90) return "Excellent emotional engagement and creator identity.";
-    if (score >= 75) return "Strong emotional engagement and personality.";
-    return "Content could feel more emotionally engaging.";
-  }
-
-  function getScoreColor(score: number) {
-    if (score >= 90) return "text-green-400";
-    if (score >= 75) return "text-yellow-400";
-    return "text-red-400";
-  }
-
-  // =========================
-  // ACTION FUNCTIONS
-  // =========================
-
   function reviewContent() {
     if (!content.trim()) {
-      setContentAnalysis("Add some content first so Creator Brain has something to review.");
+      setContentAnalysis(
+        "Add some content first so Creator Brain has something to review."
+      );
       return;
     }
 
@@ -115,24 +81,24 @@ export default function Home() {
     setContentAnalysis("Analyzing your content...");
 
     setTimeout(() => {
-      const randomContentScore = Math.floor(Math.random() * 30) + 70;
-      const randomHookScore = Math.floor(Math.random() * 30) + 65;
-      const randomRetentionScore = Math.floor(Math.random() * 25) + 75;
+      const scores = scoreContentIdea(content);
 
-      setContentScore(randomContentScore);
-      setHookScore(randomHookScore);
-      setRetentionScore(randomRetentionScore);
+      setContentScore(scores.contentScore);
+      setHookScore(scores.hookScore);
+      setRetentionScore(scores.retentionScore);
 
-      const newAnalysis = `Creator Brain reviewed your content idea: "${content}". Your concept has potential. Strengthen the opening hook, make the emotional payoff clearer, and give the viewer a reason to comment or share.`;
+      const newAnalysis = generateContentAnalysis(content, scores);
 
       setContentAnalysis(newAnalysis);
       setIsAnalyzing(false);
-    }, 1500);
+    }, 1000);
   }
 
   function analyzeAnalytics() {
     if (!analytics.trim()) {
-      setAnalyticsAnalysis("Add some analytics first so Creator Brain can review performance data.");
+      setAnalyticsAnalysis(
+        "Add some analytics first so Creator Brain can review performance data."
+      );
       return;
     }
 
@@ -140,24 +106,18 @@ export default function Home() {
     setAnalyticsAnalysis("Analyzing your analytics snapshot...");
 
     setTimeout(() => {
-      const randomContentScore = Math.floor(Math.random() * 25) + 70;
-      const randomHookScore = Math.floor(Math.random() * 25) + 65;
-      const randomRetentionScore = Math.floor(Math.random() * 25) + 70;
+      const scores = scoreContentIdea(analytics);
 
-      setContentScore(randomContentScore);
-      setHookScore(randomHookScore);
-      setRetentionScore(randomRetentionScore);
+      setContentScore(scores.contentScore);
+      setHookScore(scores.hookScore);
+      setRetentionScore(scores.retentionScore);
 
-      const newAnalysis = `Creator Brain reviewed your analytics: "${analytics}". Your performance suggests you should double down on content with clear hooks, strong personality, and repeatable formats. Look for patterns in saves, comments, and watch time.`;
+      const newAnalysis = `Creator Brain reviewed your analytics: "${analytics}". Look for repeatable patterns in watch time, saves, comments, shares, and content topics that keep showing stronger performance.`;
 
       setAnalyticsAnalysis(newAnalysis);
       setIsAnalyzing(false);
-    }, 1500);
+    }, 1000);
   }
-
-  // =========================
-  // PAGE UI
-  // =========================
 
   return (
     <main className="min-h-screen bg-black text-white p-8">
@@ -192,8 +152,7 @@ export default function Home() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <DashboardCard title="Creator Profile">
-          
+        <DashboardCard title="Creator Profile">
           <div className="space-y-3">
             <input
               className="w-full bg-zinc-800 p-3 rounded-xl"
@@ -216,10 +175,9 @@ export default function Home() {
               onChange={(e) => setContentNiche(e.target.value)}
             />
           </div>
-      </DashboardCard>
+        </DashboardCard>
 
-      <DashboardCard title="Analytics Snapshot">
-
+        <DashboardCard title="Analytics Snapshot">
           <textarea
             className="w-full h-40 bg-zinc-800 p-3 rounded-xl"
             placeholder="Paste analytics notes, views, engagement, retention..."
@@ -229,14 +187,14 @@ export default function Home() {
 
           <button
             onClick={analyzeAnalytics}
-            className="mt-4 bg-white text-black px-5 py-3 rounded-xl font-semibold hover:bg-zinc-300 transition"
+            disabled={isAnalyzing}
+            className="mt-4 bg-white text-black px-5 py-3 rounded-xl font-semibold hover:bg-zinc-300 transition disabled:opacity-50"
           >
             {isAnalyzing ? "Analyzing..." : "Analyze Analytics"}
           </button>
-          </DashboardCard>
+        </DashboardCard>
 
-          <DashboardCard title="Content Review">
-
+        <DashboardCard title="Content Review">
           <textarea
             className="w-full h-40 bg-zinc-800 p-3 rounded-xl"
             placeholder="Paste caption, script, or content idea..."
@@ -246,19 +204,20 @@ export default function Home() {
 
           <button
             onClick={reviewContent}
-            className="mt-4 bg-white text-black px-5 py-3 rounded-xl font-semibold hover:bg-zinc-300 transition"
+            disabled={isAnalyzing}
+            className="mt-4 bg-white text-black px-5 py-3 rounded-xl font-semibold hover:bg-zinc-300 transition disabled:opacity-50"
           >
             {isAnalyzing ? "Analyzing..." : "Review Content"}
           </button>
-          </DashboardCard>
+        </DashboardCard>
 
-          <DashboardCard title="Content Review Result">
+        <DashboardCard title="Content Review Result">
           <p className="text-zinc-300">{contentAnalysis}</p>
-          </DashboardCard>
+        </DashboardCard>
 
-          <DashboardCard title="Analytics Result">
+        <DashboardCard title="Analytics Result">
           <p className="text-zinc-300">{analyticsAnalysis}</p>
-          </DashboardCard>
+        </DashboardCard>
       </div>
     </main>
   );
