@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 import DashboardCard from "@/components/DashboardCard";
 
@@ -178,29 +179,36 @@ export default function ContentBoardPage() {
                       <p className="mb-3">{item.title}</p>
 
                       <div className="flex flex-wrap gap-2">
-                        <button
-                          onClick={() => moveItem(item.id, "backward")}
-                          disabled={item.status === "Ideas"}
-                          className="text-xs px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-30"
-                        >
-                          Back
-                        </button>
+  <Link
+    href={`/content-review?idea=${encodeURIComponent(item.title)}`}
+    className="text-xs px-3 py-1 rounded-lg bg-white text-black hover:bg-zinc-300"
+  >
+    Review
+  </Link>
 
-                        <button
-                          onClick={() => moveItem(item.id, "forward")}
-                          disabled={item.status === "Posted"}
-                          className="text-xs px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-30"
-                        >
-                          Next
-                        </button>
+  <button
+    onClick={() => moveItem(item.id, "backward")}
+    disabled={item.status === "Ideas"}
+    className="text-xs px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-30"
+  >
+    Back
+  </button>
 
-                        <button
-                          onClick={() => deleteItem(item.id)}
-                          className="text-xs px-3 py-1 rounded-lg bg-red-950 text-red-300 hover:bg-red-900"
-                        >
-                          Delete
-                        </button>
-                      </div>
+  <button
+    onClick={() => moveItem(item.id, "forward")}
+    disabled={item.status === "Posted"}
+    className="text-xs px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-30"
+  >
+    Next
+  </button>
+
+  <button
+    onClick={() => deleteItem(item.id)}
+    className="text-xs px-3 py-1 rounded-lg bg-red-950 text-red-300 hover:bg-red-900"
+  >
+    Delete
+  </button>
+</div>
                     </div>
                   ))}
 

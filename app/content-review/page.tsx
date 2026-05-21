@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 
 import DashboardCard from "@/components/DashboardCard";
@@ -51,7 +52,14 @@ function ScoreRow({
 
 export default function ContentReviewPage() {
   const [content, setContent] = useState("");
-
+  const searchParams = useSearchParams();
+  useEffect(() => {
+    const ideaFromBoard = searchParams.get("idea");
+  
+    if (ideaFromBoard) {
+      setContent(ideaFromBoard);
+    }
+  }, [searchParams]);
   const [contentAnalysis, setContentAnalysis] = useState(
     "Paste a content idea to begin analysis."
   );
