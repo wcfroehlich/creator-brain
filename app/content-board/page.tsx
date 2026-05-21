@@ -16,6 +16,8 @@ type ContentItem = {
   cta: string;
   notes: string;
   aiAnalysis: string;
+  dueDate: string;
+  priority: "Low" | "Medium" | "High";
 };
 
 const statuses: ContentStatus[] = [
@@ -61,6 +63,8 @@ export default function ContentBoardPage() {
           hook: "I tested 30 hooks in 7 days...",
           cta: "Comment HOOKS if you want the list.",
           notes: "Good candidate for Content Review.",
+          dueDate: "",
+priority: "Medium",
         },
         {
           id: 2,
@@ -70,6 +74,8 @@ export default function ContentBoardPage() {
           hook: "Polished content is not always what builds trust.",
           cta: "Follow for more creator strategy.",
           notes: "Make this feel personal and creator-focused.",
+          dueDate: "",
+          priority: "Medium",
         },
         {
           id: 3,
@@ -79,6 +85,8 @@ export default function ContentBoardPage() {
           hook: "Your video is losing people before it even starts.",
           cta: "Save this before your next post.",
           notes: "Needs fast pacing and examples.",
+          dueDate: "",
+          priority: "Medium",
         },
       ]);
     }
@@ -103,6 +111,8 @@ export default function ContentBoardPage() {
       hook: "",
       cta: "",
       notes: "",
+      dueDate: "",
+      priority: "Medium",
     };
 
     setItems((currentItems) => [newItem, ...currentItems]);
@@ -127,7 +137,7 @@ export default function ContentBoardPage() {
 
   function updateItem(
     id: number,
-    field: "platform" | "hook" | "cta" | "notes",
+    field: "platform" | "hook" | "cta" | "notes" | "dueDate" | "priority",
     value: string
   ) {
     setItems((currentItems) =>
@@ -265,11 +275,33 @@ export default function ContentBoardPage() {
                               updateItem(item.id, "cta", e.target.value)
                             }
                           />
+<div className="space-y-3">
+  <input
+    type="date"
+    className="w-full bg-zinc-950 border border-zinc-800 p-2 rounded-lg text-sm text-zinc-100"
+    value={item.dueDate || ""}
+    onChange={(e) =>
+      updateItem(item.id, "dueDate", e.target.value)
+    }
+  />
+
+  <select
+    className="w-full bg-zinc-950 border border-zinc-800 p-2 rounded-lg text-sm text-zinc-100"
+    value={item.priority || "Medium"}
+    onChange={(e) =>
+      updateItem(item.id, "priority", e.target.value)
+    }
+  >
+    <option value="Low">Low Priority</option>
+    <option value="Medium">Medium Priority</option>
+    <option value="High">High Priority</option>
+  </select>
+</div>
 
                           <textarea
                             className="w-full h-24 bg-zinc-950 border border-zinc-800 p-2 rounded-lg text-sm text-zinc-100"
                             placeholder="Notes"
-                            value={item.cta || ""}
+                            value={item.notes || ""}
                             onChange={(e) =>
                               updateItem(item.id, "notes", e.target.value)
                             }
