@@ -28,6 +28,10 @@ export default function Navbar() {
           Analytics
         </Link>
 
+        <Link href="/content-board" className="text-zinc-300 hover:text-white">
+          Content Board
+        </Link>
+
         <Link href="/creator-profile" className="text-zinc-300 hover:text-white">
           Profile
         </Link>

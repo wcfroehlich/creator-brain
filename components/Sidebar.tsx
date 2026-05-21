@@ -11,6 +11,10 @@ export default function Sidebar() {
         </p>
       </div>
 
+        <Link href="/content-board" className="block rounded-xl px-3 py-2 text-zinc-300 hover:bg-zinc-900 hover:text-white">
+          Content Board
+        </Link>
+
       <div className="space-y-2">
         <Link href="/content-review" className="block rounded-xl px-3 py-2 text-zinc-300 hover:bg-zinc-900 hover:text-white">
           Content Review

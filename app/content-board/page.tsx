@@ -1,0 +1,217 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import DashboardCard from "@/components/DashboardCard";
+
+type ContentStatus = "Ideas" | "Drafting" | "Editing" | "Scheduled" | "Posted";
+
+type ContentItem = {
+  id: number;
+  title: string;
+  status: ContentStatus;
+};
+
+const statuses: ContentStatus[] = [
+  "Ideas",
+  "Drafting",
+  "Editing",
+  "Scheduled",
+  "Posted",
+];
+
+function getNextStatus(status: ContentStatus) {
+  const currentIndex = statuses.indexOf(status);
+  return statuses[Math.min(currentIndex + 1, statuses.length - 1)];
+}
+
+function getPreviousStatus(status: ContentStatus) {
+  const currentIndex = statuses.indexOf(status);
+  return statuses[Math.max(currentIndex - 1, 0)];
+}
+
+export default function ContentBoardPage() {
+  const [newIdea, setNewIdea] = useState("");
+  const [items, setItems] = useState<ContentItem[]>([]);
+  const [hasLoadedSavedData, setHasLoadedSavedData] = useState(false);
+
+  useEffect(() => {
+    const savedItems = localStorage.getItem("contentBoardItems");
+
+    if (savedItems) {
+      try {
+        setItems(JSON.parse(savedItems));
+      } catch {
+        setItems([]);
+      }
+    } else {
+      setItems([
+        {
+          id: 1,
+          title: "TikTok hook testing experiment",
+          status: "Ideas",
+        },
+        {
+          id: 2,
+          title: "How to build trust through short-form video",
+          status: "Drafting",
+        },
+        {
+          id: 3,
+          title: "Retention tips for the first 3 seconds",
+          status: "Editing",
+        },
+      ]);
+    }
+
+    setHasLoadedSavedData(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hasLoadedSavedData) return;
+
+    localStorage.setItem("contentBoardItems", JSON.stringify(items));
+  }, [items, hasLoadedSavedData]);
+
+  function addIdea() {
+    if (!newIdea.trim()) return;
+
+    const newItem: ContentItem = {
+      id: Date.now(),
+      title: newIdea,
+      status: "Ideas",
+    };
+
+    setItems((currentItems) => [newItem, ...currentItems]);
+    setNewIdea("");
+  }
+
+  function moveItem(id: number, direction: "forward" | "backward") {
+    setItems((currentItems) =>
+      currentItems.map((item) => {
+        if (item.id !== id) return item;
+
+        return {
+          ...item,
+          status:
+            direction === "forward"
+              ? getNextStatus(item.status)
+              : getPreviousStatus(item.status),
+        };
+      })
+    );
+  }
+
+  function deleteItem(id: number) {
+    setItems((currentItems) =>
+      currentItems.filter((item) => item.id !== id)
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-black text-white">
+      <div className="max-w-6xl mx-auto space-y-6">
+        <div className="mb-8">
+          <p className="text-sm uppercase tracking-widest text-zinc-500 mb-2">
+            Content Board
+          </p>
+
+          <h1 className="text-5xl font-bold mb-3">Creator Workflow</h1>
+
+          <p className="text-zinc-400 text-lg max-w-2xl">
+            Manage content from idea to published post while building a workflow
+            that protects momentum and creativity.
+          </p>
+        </div>
+
+        <DashboardCard title="Workflow Tips">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-zinc-300">
+            <div>
+              <h3 className="font-semibold text-white mb-2">Batch Ideas</h3>
+              <p>Capture raw ideas quickly. Refine them later.</p>
+            </div>
+
+            <div>
+              <h3 className="font-semibold text-white mb-2">Protect Energy</h3>
+              <p>Move work through stages instead of trying to finish everything at once.</p>
+            </div>
+
+            <div>
+              <h3 className="font-semibold text-white mb-2">Review Before Posting</h3>
+              <p>Run strong ideas through Content Review before scheduling.</p>
+            </div>
+          </div>
+        </DashboardCard>
+
+        <DashboardCard title="Quick Add Idea">
+          <textarea
+            className="w-full h-32 bg-zinc-950 border border-zinc-800 p-4 rounded-xl text-zinc-100"
+            placeholder="Quickly capture a content idea, hook, trend, or draft note..."
+            value={newIdea}
+            onChange={(e) => setNewIdea(e.target.value)}
+          />
+
+          <button
+            onClick={addIdea}
+            className="mt-4 bg-white text-black px-5 py-3 rounded-xl font-semibold hover:bg-zinc-300 transition"
+          >
+            Save Idea
+          </button>
+        </DashboardCard>
+
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+          {statuses.map((status) => (
+            <div
+              key={status}
+              className="bg-zinc-950 border border-zinc-800 rounded-2xl p-4"
+            >
+              <h2 className="text-lg font-bold mb-4">{status}</h2>
+
+              <div className="space-y-3">
+                {items
+                  .filter((item) => item.status === status)
+                  .map((item) => (
+                    <div
+                      key={item.id}
+                      className="bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-zinc-300"
+                    >
+                      <p className="mb-3">{item.title}</p>
+
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          onClick={() => moveItem(item.id, "backward")}
+                          disabled={item.status === "Ideas"}
+                          className="text-xs px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-30"
+                        >
+                          Back
+                        </button>
+
+                        <button
+                          onClick={() => moveItem(item.id, "forward")}
+                          disabled={item.status === "Posted"}
+                          className="text-xs px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-30"
+                        >
+                          Next
+                        </button>
+
+                        <button
+                          onClick={() => deleteItem(item.id)}
+                          className="text-xs px-3 py-1 rounded-lg bg-red-950 text-red-300 hover:bg-red-900"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+
+                {items.filter((item) => item.status === status).length === 0 && (
+                  <p className="text-sm text-zinc-600">No items yet.</p>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </main>
+  );
+}
