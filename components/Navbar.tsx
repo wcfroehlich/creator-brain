@@ -4,38 +4,38 @@ import Link from "next/link";
 
 export default function Navbar() {
   return (
-    <nav className="flex gap-4 p-4 bg-zinc-900 border-b border-zinc-800">
-      <Link href="/" className="text-zinc-300 hover:text-white">
-        Dashboard
-      </Link>
+    <nav className="flex items-center justify-between bg-zinc-950 border-b border-zinc-800 px-6 py-4">
+      <div className="flex items-center gap-2">
+        <Link href="/" className="text-white font-bold text-xl">
+          Creator Brain
+        </Link>
+      </div>
 
-      <Link
-        href="/content-review"
-        className="text-zinc-300 hover:text-white"
-      >
-        Content Review
-      </Link>
+      <div className="flex items-center gap-4 text-sm">
+        <Link href="/" className="text-zinc-300 hover:text-white">
+          Landing
+        </Link>
 
-      <Link
-        href="/analytics"
-        className="text-zinc-300 hover:text-white"
-      >
-        Analytics
-      </Link>
+        <Link href="/dashboard" className="text-zinc-300 hover:text-white">
+          Dashboard
+        </Link>
 
-      <Link
-        href="/creator-profile"
-        className="text-zinc-300 hover:text-white"
-      >
-        Creator Profile
-      </Link>
+        <Link href="/content-review" className="text-zinc-300 hover:text-white">
+          Content
+        </Link>
 
-      <Link
-        href="/settings"
-        className="text-zinc-300 hover:text-white"
-      >
-        Settings
-      </Link>
+        <Link href="/analytics" className="text-zinc-300 hover:text-white">
+          Analytics
+        </Link>
+
+        <Link href="/creator-profile" className="text-zinc-300 hover:text-white">
+          Profile
+        </Link>
+
+        <Link href="/settings" className="text-zinc-300 hover:text-white">
+          Settings
+        </Link>
+      </div>
     </nav>
   );
 }

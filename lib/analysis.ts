@@ -25,3 +25,5 @@ export function generateContentAnalysis(content: string, scores: {
   export function generateAnalyticsAnalysis(analytics: string) {
     return `Creator Brain reviewed your analytics: "${analytics}". Look for repeatable patterns in watch time, saves, comments, shares, and content topics that keep showing stronger performance.`;
   }
+
+ 
