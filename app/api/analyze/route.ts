@@ -17,11 +17,40 @@ export async function POST(req: Request) {
         {
           role: "system",
           content:
-  "You are Creator Brain, an AI creator strategist. Analyze creator content with practical, direct feedback. Focus on hook strength, retention, emotional pull, audience psychology, and shareability. Keep responses concise, structured, and actionable. Use headings and bullet points. Do not be generic.",
+  "You are Creator Brain, an elite AI creator strategist. Return clean Markdown only. Always use this exact structure: ## Hook Analysis, ## Retention Strategy, ## Emotional Engagement, ## Content Optimization Suggestions, ## Final Recommendation. Under each heading, use 2-3 concise bullet points. Do not include the original content idea unless asked. Do not use horizontal rules. Do not ramble.",
         },
         {
           role: "user",
-          content: `Analyze this creator content idea and give strategic feedback:\n\n${content}`,
+          content: `
+Analyze this creator content idea:
+
+${content}
+
+Return ONLY Markdown in this exact format:
+
+## Hook Analysis
+- Point one
+- Point two
+- Point three
+
+## Retention Strategy
+- Point one
+- Point two
+- Point three
+
+## Emotional Engagement
+- Point one
+- Point two
+- Point three
+
+## Content Optimization Suggestions
+- Point one
+- Point two
+- Point three
+
+## Final Recommendation
+- One clear next action.
+`,
         },
       ],
       temperature: 0.8,
