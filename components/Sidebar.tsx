@@ -15,6 +15,10 @@ export default function Sidebar() {
           Content Board
         </Link>
 
+        <Link href="/calendar" className="block rounded-xl px-3 py-2 text-zinc-300 hover:bg-zinc-900 hover:text-white">
+          Calendar
+        </Link>
+    
       <div className="space-y-2">
         <Link href="/content-review" className="block rounded-xl px-3 py-2 text-zinc-300 hover:bg-zinc-900 hover:text-white">
           Content Review

@@ -32,6 +32,10 @@ export default function Navbar() {
           Content Board
         </Link>
 
+        <Link href="/calendar" className="text-zinc-300 hover:text-white">
+          Calendar
+        </Link>
+
         <Link href="/creator-profile" className="text-zinc-300 hover:text-white">
           Profile
         </Link>
