@@ -5,12 +5,13 @@ import ScoreCard from "../components/ScoreCard";
 import DashboardCard from "../components/DashboardCard";
 import {
   scoreContentIdea,
-  generateContentAnalysis,
   getHookFeedback,
   getRetentionFeedback,
   getContentFeedback,
   getScoreColor,
 } from "../lib/scoring";
+import { generateContentAnalysis, generateAnalyticsAnalysis } from "../lib/analysis";
+import ReactMarkdown from "react-markdown";
 
 export default function Home() {
   const [content, setContent] = useState("");
@@ -69,29 +70,53 @@ export default function Home() {
     hasLoadedSavedData,
   ]);
 
-  function reviewContent() {
+  async function reviewContent() {
     if (!content.trim()) {
       setContentAnalysis(
         "Add some content first so Creator Brain has something to review."
       );
       return;
     }
-
+  
     setIsAnalyzing(true);
-    setContentAnalysis("Analyzing your content...");
-
-    setTimeout(() => {
+    setContentAnalysis("Analyzing your content with AI...");
+  
+    try {
       const scores = scoreContentIdea(content);
-
+  
       setContentScore(scores.contentScore);
       setHookScore(scores.hookScore);
       setRetentionScore(scores.retentionScore);
-
-      const newAnalysis = generateContentAnalysis(content, scores);
-
-      setContentAnalysis(newAnalysis);
-      setIsAnalyzing(false);
-    }, 1000);
+  
+      const response = await fetch("/api/analyze", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          content,
+        }),
+      });
+  
+      const data = await response.json();
+  
+      if (!response.ok) {
+        throw new Error(data.error || "AI analysis failed.");
+      }
+  
+      setContentAnalysis(data.analysis);
+    } catch (error) {
+      console.error(error);
+  
+      const scores = scoreContentIdea(content);
+      const fallbackAnalysis = generateContentAnalysis(content, scores);
+  
+      setContentAnalysis(
+        `${fallbackAnalysis} Note: AI analysis could not be reached, so Creator Brain used local scoring instead.`
+      );
+    }
+  
+    setIsAnalyzing(false);
   }
 
   function analyzeAnalytics() {
@@ -112,7 +137,7 @@ export default function Home() {
       setHookScore(scores.hookScore);
       setRetentionScore(scores.retentionScore);
 
-      const newAnalysis = `Creator Brain reviewed your analytics: "${analytics}". Look for repeatable patterns in watch time, saves, comments, shares, and content topics that keep showing stronger performance.`;
+      const newAnalysis = generateAnalyticsAnalysis(analytics);
 
       setAnalyticsAnalysis(newAnalysis);
       setIsAnalyzing(false);
@@ -212,11 +237,19 @@ export default function Home() {
         </DashboardCard>
 
         <DashboardCard title="Content Review Result">
-          <p className="text-zinc-300">{contentAnalysis}</p>
+        <div className="prose prose-invert max-w-none">
+         <ReactMarkdown>
+           {contentAnalysis}
+         </ReactMarkdown>
+        </div>
         </DashboardCard>
 
         <DashboardCard title="Analytics Result">
-          <p className="text-zinc-300">{analyticsAnalysis}</p>
+        <div className="prose prose-invert max-w-none">
+         <ReactMarkdown>
+           {analyticsAnalysis}
+         </ReactMarkdown>
+        </div>
         </DashboardCard>
       </div>
     </main>
