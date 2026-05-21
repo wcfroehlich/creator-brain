@@ -53,6 +53,8 @@ function ScoreRow({
 export default function ContentReviewPage() {
   const [content, setContent] = useState("");
   const searchParams = useSearchParams();
+  const boardItemId = searchParams.get("id");
+
   useEffect(() => {
     const ideaFromBoard = searchParams.get("idea");
   
@@ -123,6 +125,30 @@ export default function ContentReviewPage() {
       }
 
       setContentAnalysis(data.analysis);
+
+if (boardItemId) {
+  const savedItems = localStorage.getItem("contentBoardItems");
+
+  if (savedItems) {
+    const parsedItems = JSON.parse(savedItems);
+
+    const updatedItems = parsedItems.map((item: any) => {
+      if (String(item.id) !== boardItemId) {
+        return item;
+      }
+
+      return {
+        ...item,
+        aiAnalysis: data.analysis,
+      };
+    });
+
+    localStorage.setItem(
+      "contentBoardItems",
+      JSON.stringify(updatedItems)
+    );
+  }
+}
     } catch (error) {
       console.error(error);
       setContentAnalysis("Creator Brain could not complete the AI analysis.");

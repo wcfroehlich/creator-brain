@@ -11,6 +11,11 @@ type ContentItem = {
   id: number;
   title: string;
   status: ContentStatus;
+  platform: string;
+  hook: string;
+  cta: string;
+  notes: string;
+  aiAnalysis: string;
 };
 
 const statuses: ContentStatus[] = [
@@ -34,6 +39,7 @@ function getPreviousStatus(status: ContentStatus) {
 export default function ContentBoardPage() {
   const [newIdea, setNewIdea] = useState("");
   const [items, setItems] = useState<ContentItem[]>([]);
+  const [expandedItemId, setExpandedItemId] = useState<number | null>(null);
   const [hasLoadedSavedData, setHasLoadedSavedData] = useState(false);
 
   useEffect(() => {
@@ -51,16 +57,28 @@ export default function ContentBoardPage() {
           id: 1,
           title: "TikTok hook testing experiment",
           status: "Ideas",
+          platform: "TikTok",
+          hook: "I tested 30 hooks in 7 days...",
+          cta: "Comment HOOKS if you want the list.",
+          notes: "Good candidate for Content Review.",
         },
         {
           id: 2,
           title: "How to build trust through short-form video",
           status: "Drafting",
+          platform: "TikTok / YouTube Shorts",
+          hook: "Polished content is not always what builds trust.",
+          cta: "Follow for more creator strategy.",
+          notes: "Make this feel personal and creator-focused.",
         },
         {
           id: 3,
           title: "Retention tips for the first 3 seconds",
           status: "Editing",
+          platform: "TikTok",
+          hook: "Your video is losing people before it even starts.",
+          cta: "Save this before your next post.",
+          notes: "Needs fast pacing and examples.",
         },
       ]);
     }
@@ -81,6 +99,10 @@ export default function ContentBoardPage() {
       id: Date.now(),
       title: newIdea,
       status: "Ideas",
+      platform: "",
+      hook: "",
+      cta: "",
+      notes: "",
     };
 
     setItems((currentItems) => [newItem, ...currentItems]);
@@ -98,6 +120,23 @@ export default function ContentBoardPage() {
             direction === "forward"
               ? getNextStatus(item.status)
               : getPreviousStatus(item.status),
+        };
+      })
+    );
+  }
+
+  function updateItem(
+    id: number,
+    field: "platform" | "hook" | "cta" | "notes",
+    value: string
+  ) {
+    setItems((currentItems) =>
+      currentItems.map((item) => {
+        if (item.id !== id) return item;
+
+        return {
+          ...item,
+          [field]: value,
         };
       })
     );
@@ -134,11 +173,16 @@ export default function ContentBoardPage() {
 
             <div>
               <h3 className="font-semibold text-white mb-2">Protect Energy</h3>
-              <p>Move work through stages instead of trying to finish everything at once.</p>
+              <p>
+                Move work through stages instead of trying to finish everything
+                at once.
+              </p>
             </div>
 
             <div>
-              <h3 className="font-semibold text-white mb-2">Review Before Posting</h3>
+              <h3 className="font-semibold text-white mb-2">
+                Review Before Posting
+              </h3>
               <p>Run strong ideas through Content Review before scheduling.</p>
             </div>
           </div>
@@ -176,39 +220,104 @@ export default function ContentBoardPage() {
                       key={item.id}
                       className="bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-zinc-300"
                     >
-                      <p className="mb-3">{item.title}</p>
+                      <button
+                        onClick={() =>
+                          setExpandedItemId(
+                            expandedItemId === item.id ? null : item.id
+                          )
+                        }
+                        className="text-left w-full"
+                      >
+                        <p className="font-semibold text-white">{item.title}</p>
 
-                      <div className="flex flex-wrap gap-2">
-  <Link
-    href={`/content-review?idea=${encodeURIComponent(item.title)}`}
-    className="text-xs px-3 py-1 rounded-lg bg-white text-black hover:bg-zinc-300"
-  >
-    Review
-  </Link>
+                        {item.platform && (
+                          <p className="text-xs text-zinc-500 mt-1">
+                            {item.platform}
+                          </p>
+                        )}
+                      </button>
 
-  <button
-    onClick={() => moveItem(item.id, "backward")}
-    disabled={item.status === "Ideas"}
-    className="text-xs px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-30"
-  >
-    Back
-  </button>
+                      {expandedItemId === item.id && (
+                        <div className="mt-4 space-y-3">
+                          <input
+                            className="w-full bg-zinc-950 border border-zinc-800 p-2 rounded-lg text-sm text-zinc-100"
+                            placeholder="Platform"
+                            value={item.platform || ""}
+                            onChange={(e) =>
+                              updateItem(item.id, "platform", e.target.value)
+                            }
+                          />
 
-  <button
-    onClick={() => moveItem(item.id, "forward")}
-    disabled={item.status === "Posted"}
-    className="text-xs px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-30"
-  >
-    Next
-  </button>
+                          <input
+                            className="w-full bg-zinc-950 border border-zinc-800 p-2 rounded-lg text-sm text-zinc-100"
+                            placeholder="Hook"
+                            value={item.hook || ""}
+                            onChange={(e) =>
+                              updateItem(item.id, "hook", e.target.value)
+                            }
+                          />
 
-  <button
-    onClick={() => deleteItem(item.id)}
-    className="text-xs px-3 py-1 rounded-lg bg-red-950 text-red-300 hover:bg-red-900"
-  >
-    Delete
-  </button>
+                          <input
+                            className="w-full bg-zinc-950 border border-zinc-800 p-2 rounded-lg text-sm text-zinc-100"
+                            placeholder="CTA"
+                            value={item.cta || ""}
+                            onChange={(e) =>
+                              updateItem(item.id, "cta", e.target.value)
+                            }
+                          />
+
+                          <textarea
+                            className="w-full h-24 bg-zinc-950 border border-zinc-800 p-2 rounded-lg text-sm text-zinc-100"
+                            placeholder="Notes"
+                            value={item.cta || ""}
+                            onChange={(e) =>
+                              updateItem(item.id, "notes", e.target.value)
+                            }
+                          />
+
+<div className="bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-sm">
+  <p className="text-zinc-500 mb-2">Saved AI Analysis</p>
+
+  <p className="text-zinc-300 whitespace-pre-wrap">
+    {item.aiAnalysis || "No AI analysis saved yet."}
+  </p>
 </div>
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap gap-2 mt-3">
+                        <Link
+                          href={`/content-review?id=${item.id}&idea=${encodeURIComponent(
+                            item.title
+                          )}`}
+                          className="text-xs px-3 py-1 rounded-lg bg-white text-black hover:bg-zinc-300"
+                        >
+                          Review
+                        </Link>
+
+                        <button
+                          onClick={() => moveItem(item.id, "backward")}
+                          disabled={item.status === "Ideas"}
+                          className="text-xs px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-30"
+                        >
+                          Back
+                        </button>
+
+                        <button
+                          onClick={() => moveItem(item.id, "forward")}
+                          disabled={item.status === "Posted"}
+                          className="text-xs px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-30"
+                        >
+                          Next
+                        </button>
+
+                        <button
+                          onClick={() => deleteItem(item.id)}
+                          className="text-xs px-3 py-1 rounded-lg bg-red-950 text-red-300 hover:bg-red-900"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </div>
                   ))}
 
