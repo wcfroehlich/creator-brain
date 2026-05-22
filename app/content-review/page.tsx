@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import ReactMarkdown from "react-markdown";
-
+import ProtectedRoute from "@/components/ProtectedRoute";
 import DashboardCard from "@/components/DashboardCard";
 
 import {
@@ -158,6 +158,7 @@ if (boardItemId) {
   }
 
   return (
+    <ProtectedRoute>
     <main className="min-h-screen bg-black text-white">
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="mb-8">
@@ -230,5 +231,6 @@ if (boardItemId) {
         </DashboardCard>
       </div>
     </main>
+    </ProtectedRoute>
   );
 }

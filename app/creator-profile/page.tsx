@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import DashboardCard from "@/components/DashboardCard";
-
+import ProtectedRoute from "@/components/ProtectedRoute";
 export default function CreatorProfilePage() {
   const [creatorName, setCreatorName] = useState("");
   const [platforms, setPlatforms] = useState("");
@@ -79,6 +79,7 @@ export default function CreatorProfilePage() {
   ]);
 
   return (
+    <ProtectedRoute>
     <main className="min-h-screen bg-black text-white">
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="mb-8">
@@ -225,5 +226,6 @@ export default function CreatorProfilePage() {
         </DashboardCard>
       </div>
     </main>
+    </ProtectedRoute>
   );
 }

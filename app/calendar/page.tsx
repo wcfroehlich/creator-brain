@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import DashboardCard from "@/components/DashboardCard";
-
+import ProtectedRoute from "@/components/ProtectedRoute";
 type ContentStatus = "Ideas" | "Drafting" | "Editing" | "Scheduled" | "Posted";
 
 type ContentItem = {
@@ -59,6 +59,7 @@ export default function CalendarPage() {
   }
 
   return (
+    <ProtectedRoute>
     <main className="min-h-screen bg-black text-white">
       <div className="max-w-6xl mx-auto space-y-6">
         <div className="mb-8">
@@ -132,5 +133,6 @@ export default function CalendarPage() {
         </DashboardCard>
       </div>
     </main>
+    </ProtectedRoute>
   );
 }

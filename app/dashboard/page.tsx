@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import DashboardCard from "@/components/DashboardCard";
 import ScoreCard from "@/components/ScoreCard";
+import ProtectedRoute from "@/components/ProtectedRoute";
 
 type ContentStatus = "Ideas" | "Drafting" | "Editing" | "Scheduled" | "Posted";
 
@@ -55,6 +56,7 @@ export default function DashboardPage() {
   const activeCount = items.filter((item) => item.status !== "Posted").length;
 
   return (
+    <ProtectedRoute>
     <main className="min-h-screen bg-black text-white">
       <div className="max-w-6xl mx-auto space-y-6">
         <div className="mb-8">
@@ -183,8 +185,9 @@ export default function DashboardPage() {
               </a>
             </div>
           </DashboardCard>
+          </div>
         </div>
-      </div>
-    </main>
+      </main>
+    </ProtectedRoute>
   );
 }

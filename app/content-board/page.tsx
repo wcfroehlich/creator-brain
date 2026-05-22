@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import DashboardCard from "@/components/DashboardCard";
+import ProtectedRoute from "@/components/ProtectedRoute";
 
 type ContentStatus = "Ideas" | "Drafting" | "Editing" | "Scheduled" | "Posted";
 
@@ -159,6 +160,7 @@ priority: "Medium",
   }
 
   return (
+    <ProtectedRoute>
     <main className="min-h-screen bg-black text-white">
       <div className="max-w-6xl mx-auto space-y-6">
         <div className="mb-8">
@@ -362,5 +364,6 @@ priority: "Medium",
         </div>
       </div>
     </main>
+    </ProtectedRoute>
   );
 }

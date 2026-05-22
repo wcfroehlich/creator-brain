@@ -5,7 +5,7 @@ import ReactMarkdown from "react-markdown";
 
 import DashboardCard from "@/components/DashboardCard";
 import { generateAnalyticsAnalysis } from "@/lib/analysis";
-
+import ProtectedRoute from "@/components/ProtectedRoute";
 function MetricRow({
   icon,
   title,
@@ -86,6 +86,7 @@ export default function AnalyticsPage() {
   }
 
   return (
+    <ProtectedRoute>
     <main className="min-h-screen bg-black text-white">
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="mb-8">
@@ -151,5 +152,6 @@ export default function AnalyticsPage() {
         </DashboardCard>
       </div>
     </main>
+    </ProtectedRoute>
   );
 }

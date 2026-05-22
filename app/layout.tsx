@@ -2,6 +2,7 @@ import "./globals.css";
 
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
+import { AuthProvider } from "@/context/AuthContext";
 
 export default function RootLayout({
   children,
@@ -17,7 +18,9 @@ export default function RootLayout({
           <Sidebar />
 
           <main className="flex-1 p-8">
-            {children}
+            <AuthProvider>
+              {children}
+            </AuthProvider>
           </main>
         </div>
       </body>
