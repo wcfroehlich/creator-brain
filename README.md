@@ -1,40 +1,147 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Creator Brain v0.13
 
-## Getting Started
+Creator Brain is an AI-powered creator operating system designed to help content creators manage workflow, analyze content, organize schedules, and build long-term creator strategy.
 
-First, run the development server:
+---
+
+# Current Features
+
+## Authentication
+- Supabase authentication
+- Persistent login sessions
+- Protected application routes
+- Logout functionality
+
+## Creator Dashboard
+- Dynamic creator dashboard
+- Priority surfacing
+- Upcoming content visibility
+- Workflow awareness
+
+## Content Board
+- Multi-stage workflow system
+- Expandable content cards
+- Priority tracking
+- Due dates
+- Hook + CTA tracking
+- AI analysis memory
+
+### Workflow Stages
+- Ideas
+- Drafting
+- Editing
+- Scheduled
+- Posted
+
+## Creator Profile
+- Brand identity setup
+- Platforms
+- Content pillars
+- Audience information
+- Goals and creator voice
+- Canva/assets support
+
+## AI Systems
+- Dynamic content scoring
+- Retention analysis
+- Hook analysis
+- CTA evaluation
+- AI-generated feedback
+- Markdown rendering
+
+## Scheduling Systems
+- Calendar workspace
+- Notifications center
+- Workflow alerts
+- Pipeline health monitoring
+
+---
+
+# Tech Stack
+
+## Frontend
+- Next.js
+- React
+- TypeScript
+- Tailwind CSS
+
+## Backend & Infrastructure
+- Supabase
+- PostgreSQL
+
+## Authentication
+- Supabase Auth
+
+---
+
+# Current Architecture
+
+Creator Brain currently uses:
+- React Context API
+- localStorage persistence
+- Supabase authentication
+- Component-driven architecture
+
+---
+
+# Current Development Focus
+
+The next major milestone is migrating all creator data from localStorage into Supabase cloud persistence.
+
+Upcoming systems include:
+- Database-backed content storage
+- Row Level Security
+- Multi-device sync
+- AI memory persistence
+- Advanced analytics
+- Media kit generation
+- Creator intelligence systems
+
+---
+
+# Development
+
+Run the development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```text
+http://localhost:3000
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+# Environment Variables
 
-To learn more about Next.js, take a look at the following resources:
+Create a `.env.local` file:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```env
+NEXT_PUBLIC_SUPABASE_URL=your-project-url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+# Status
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Current Version: v0.13
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Creator Brain is currently in active architecture and infrastructure development.
 
-current version 0.13
+---
 
+# Vision
 
+Creator Brain is evolving into a creator operating system that combines:
+- AI creator strategy
+- Workflow management
+- Scheduling
+- Analytics interpretation
+- Creator coaching
+- Brand management
+- Long-term creator intelligence
+- Business infrastructure
