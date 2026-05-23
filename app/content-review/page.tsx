@@ -1,10 +1,19 @@
 "use client";
 
+/* =========================
+   IMPORTS
+========================= */
+
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import ReactMarkdown from "react-markdown";
+
 import ProtectedRoute from "@/components/ProtectedRoute";
 import DashboardCard from "@/components/DashboardCard";
+
+import { useAuth } from "@/context/AuthContext";
+import { createContentReview } from "@/lib/supabase/reviews";
+import { updateContentItem } from "@/lib/supabase/content";
 
 import {
   scoreContentIdea,
@@ -13,6 +22,10 @@ import {
   getContentFeedback,
   getScoreColor,
 } from "@/lib/scoring";
+
+/* =========================
+   SCORE ROW COMPONENT
+========================= */
 
 function ScoreRow({
   icon,
@@ -50,45 +63,55 @@ function ScoreRow({
   );
 }
 
+/* =========================
+   PAGE COMPONENT
+========================= */
+
 export default function ContentReviewPage() {
-  const [content, setContent] = useState("");
+  /* =========================
+     AUTH
+  ========================= */
+
+  const { user } = useAuth();
+
+  /* =========================
+     ROUTE PARAMS
+  ========================= */
+
   const searchParams = useSearchParams();
   const boardItemId = searchParams.get("id");
 
-  useEffect(() => {
-    const ideaFromBoard = searchParams.get("idea");
-  
-    if (ideaFromBoard) {
-      setContent(ideaFromBoard);
-    }
-  }, [searchParams]);
+  /* =========================
+     STATE
+  ========================= */
+
+  const [content, setContent] = useState("");
   const [contentAnalysis, setContentAnalysis] = useState(
     "Paste a content idea to begin analysis."
   );
 
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [saveMessage, setSaveMessage] = useState("");
 
   const [contentScore, setContentScore] = useState(82);
   const [hookScore, setHookScore] = useState(74);
   const [retentionScore, setRetentionScore] = useState(88);
 
-  const [hasLoadedSavedData, setHasLoadedSavedData] = useState(false);
+  /* =========================
+     LOAD IDEA FROM CONTENT BOARD
+  ========================= */
 
   useEffect(() => {
-    const savedContentAnalysis = localStorage.getItem("contentAnalysis");
+    const ideaFromBoard = searchParams.get("idea");
 
-    if (savedContentAnalysis) {
-      setContentAnalysis(savedContentAnalysis);
+    if (ideaFromBoard) {
+      setContent(ideaFromBoard);
     }
+  }, [searchParams]);
 
-    setHasLoadedSavedData(true);
-  }, []);
-
-  useEffect(() => {
-    if (!hasLoadedSavedData) return;
-
-    localStorage.setItem("contentAnalysis", contentAnalysis);
-  }, [contentAnalysis, hasLoadedSavedData]);
+  /* =========================
+     CONTENT REVIEW ACTION
+  ========================= */
 
   async function reviewContent() {
     if (!content.trim()) {
@@ -98,7 +121,13 @@ export default function ContentReviewPage() {
       return;
     }
 
+    if (!user) {
+      setContentAnalysis("You must be logged in to save a content review.");
+      return;
+    }
+
     setIsAnalyzing(true);
+    setSaveMessage("");
     setContentAnalysis("Analyzing your content with AI...");
 
     try {
@@ -126,111 +155,135 @@ export default function ContentReviewPage() {
 
       setContentAnalysis(data.analysis);
 
-if (boardItemId) {
-  const savedItems = localStorage.getItem("contentBoardItems");
+      await createContentReview({
+        user_id: user.id,
+        content_item_id: boardItemId || null,
+        title: content.slice(0, 80),
+        content,
+        platform: "",
+        overall_score: scores.contentScore,
+        hook_score: scores.hookScore,
+        retention_score: scores.retentionScore,
+        cta_score: null,
+        analysis: data.analysis,
+        recommendations: data.analysis,
+      });
 
-  if (savedItems) {
-    const parsedItems = JSON.parse(savedItems);
-
-    const updatedItems = parsedItems.map((item: any) => {
-      if (String(item.id) !== boardItemId) {
-        return item;
+      if (boardItemId) {
+        await updateContentItem(boardItemId, {
+          ai_analysis: data.analysis,
+        });
       }
 
-      return {
-        ...item,
-        aiAnalysis: data.analysis,
-      };
-    });
-
-    localStorage.setItem(
-      "contentBoardItems",
-      JSON.stringify(updatedItems)
-    );
-  }
-}
+      setSaveMessage("Review saved.");
     } catch (error) {
       console.error(error);
       setContentAnalysis("Creator Brain could not complete the AI analysis.");
+      setSaveMessage("Review was not saved.");
     }
 
     setIsAnalyzing(false);
   }
 
+  /* =========================
+     RENDER
+  ========================= */
+
   return (
     <ProtectedRoute>
-    <main className="min-h-screen bg-black text-white">
-      <div className="max-w-5xl mx-auto space-y-6">
-        <div className="mb-8">
-          <p className="text-sm uppercase tracking-widest text-zinc-500 mb-2">
-            Content Review
-          </p>
+      <main className="min-h-screen bg-black text-white">
+        <div className="max-w-5xl mx-auto space-y-6">
+          {/* =========================
+             PAGE HEADER
+          ========================= */}
 
-          <h1 className="text-5xl font-bold mb-3">Content Review</h1>
+          <div className="mb-8">
+            <p className="text-sm uppercase tracking-widest text-zinc-500 mb-2">
+              Content Review
+            </p>
 
-          <p className="text-zinc-400 text-lg max-w-2xl">
-            Analyze hooks, retention, emotional engagement, and creator
-            psychology.
-          </p>
-        </div>
+            <h1 className="text-5xl font-bold mb-3">Content Review</h1>
 
-        <ScoreRow
-          icon="⭐"
-          title="Content Score"
-          description="Overall strength and audience value"
-          score={contentScore}
-          feedback={getContentFeedback(contentScore)}
-        />
+            <p className="text-zinc-400 text-lg max-w-2xl">
+              Analyze hooks, retention, emotional engagement, and creator
+              psychology.
+            </p>
+          </div>
 
-        <ScoreRow
-          icon="🎣"
-          title="Hook Strength"
-          description="How attention-grabbing your opening is"
-          score={hookScore}
-          feedback={getHookFeedback(hookScore)}
-        />
+          {/* =========================
+             SCORE CARDS
+          ========================= */}
 
-        <ScoreRow
-          icon="📈"
-          title="Retention Potential"
-          description="Likelihood of keeping viewers watching"
-          score={retentionScore}
-          feedback={getRetentionFeedback(retentionScore)}
-        />
-
-        <DashboardCard title="Content Input">
-          <textarea
-            className="w-full h-44 bg-zinc-950 border border-zinc-800 p-4 rounded-xl text-zinc-100"
-            placeholder="Paste a caption, script, or content idea..."
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
+          <ScoreRow
+            icon="⭐"
+            title="Content Score"
+            description="Overall strength and audience value"
+            score={contentScore}
+            feedback={getContentFeedback(contentScore)}
           />
 
-          <button
-            onClick={reviewContent}
-            disabled={isAnalyzing}
-            className="mt-4 bg-white text-black px-5 py-3 rounded-xl font-semibold hover:bg-zinc-300 transition disabled:opacity-50"
-          >
-            {isAnalyzing ? "Analyzing..." : "Review Content"}
-          </button>
-        </DashboardCard>
+          <ScoreRow
+            icon="🎣"
+            title="Hook Strength"
+            description="How attention-grabbing your opening is"
+            score={hookScore}
+            feedback={getHookFeedback(hookScore)}
+          />
 
-        <DashboardCard title="Creator Brain Analysis">
-        <div className="prose prose-invert max-w-none
-  prose-headings:text-white
-  prose-h2:text-2xl
-  prose-h2:font-bold
-  prose-h2:mt-8
-  prose-h2:mb-3
-  prose-ul:space-y-2
-  prose-li:text-zinc-300
-  prose-p:text-zinc-300
-">
-  <ReactMarkdown>{contentAnalysis}</ReactMarkdown>
-</div>
-        </DashboardCard>
-      </div>
-    </main>
+          <ScoreRow
+            icon="📈"
+            title="Retention Potential"
+            description="Likelihood of keeping viewers watching"
+            score={retentionScore}
+            feedback={getRetentionFeedback(retentionScore)}
+          />
+
+          {/* =========================
+             CONTENT INPUT
+          ========================= */}
+
+          <DashboardCard title="Content Input">
+            <textarea
+              className="w-full h-44 bg-zinc-950 border border-zinc-800 p-4 rounded-xl text-zinc-100"
+              placeholder="Paste a caption, script, or content idea..."
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+            />
+
+            <button
+              onClick={reviewContent}
+              disabled={isAnalyzing}
+              className="mt-4 bg-white text-black px-5 py-3 rounded-xl font-semibold hover:bg-zinc-300 transition disabled:opacity-50"
+            >
+              {isAnalyzing ? "Analyzing..." : "Review Content"}
+            </button>
+
+            {saveMessage && (
+              <p className="text-sm text-zinc-400 mt-3">{saveMessage}</p>
+            )}
+          </DashboardCard>
+
+          {/* =========================
+             AI ANALYSIS OUTPUT
+          ========================= */}
+
+          <DashboardCard title="Creator Brain Analysis">
+            <div
+              className="prose prose-invert max-w-none
+              prose-headings:text-white
+              prose-h2:text-2xl
+              prose-h2:font-bold
+              prose-h2:mt-8
+              prose-h2:mb-3
+              prose-ul:space-y-2
+              prose-li:text-zinc-300
+              prose-p:text-zinc-300"
+            >
+              <ReactMarkdown>{contentAnalysis}</ReactMarkdown>
+            </div>
+          </DashboardCard>
+        </div>
+      </main>
     </ProtectedRoute>
   );
 }

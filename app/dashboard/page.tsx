@@ -5,13 +5,25 @@
 ========================= */
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 import DashboardCard from "@/components/DashboardCard";
 import ScoreCard from "@/components/ScoreCard";
 import ProtectedRoute from "@/components/ProtectedRoute";
 
 import { useAuth } from "@/context/AuthContext";
+
+import { getCreatorProfile } from "@/lib/supabase/profile";
 import { getContentItems } from "@/lib/supabase/content";
+import { getConnectedPlatforms } from "@/lib/supabase/platforms";
+import { getCreatorAssessment } from "@/lib/supabase/assessments";
+
+import {
+  getCreatorHealthStatus,
+  getWorkflowPressureAnalysis,
+  getSuggestedActions,
+  getPlatformStatus,
+} from "@/lib/dashboard-intelligence";
 
 /* =========================
    TYPES
@@ -25,6 +37,12 @@ type ContentItem = {
   status: ContentStatus;
   priority: "Low" | "Medium" | "High";
   dueDate: string;
+};
+
+type ConnectedPlatform = {
+  id: string;
+  platform: string;
+  is_connected: boolean;
 };
 
 /* =========================
@@ -44,30 +62,29 @@ export default function DashboardPage() {
 
   const [creatorName, setCreatorName] = useState("");
   const [items, setItems] = useState<ContentItem[]>([]);
+  const [assessment, setAssessment] = useState<any>(null);
+  const [connectedPlatforms, setConnectedPlatforms] = useState<
+    ConnectedPlatform[]
+  >([]);
 
   /* =========================
-     LOCAL CREATOR DATA
+     CLOUD DASHBOARD DATA
   ========================= */
 
   useEffect(() => {
-    const savedCreatorName = localStorage.getItem("creatorName");
-
-    if (savedCreatorName) {
-      setCreatorName(savedCreatorName);
-    }
-  }, []);
-
-  /* =========================
-     CLOUD CONTENT DATA
-  ========================= */
-
-  useEffect(() => {
-    async function loadDashboardItems() {
+    async function loadDashboardData() {
       if (!user) return;
 
-      const data = await getContentItems(user.id);
+      const profileData = await getCreatorProfile(user.id);
+      const contentData = await getContentItems(user.id);
+      const assessmentData = await getCreatorAssessment(user.id);
+      const platformData = await getConnectedPlatforms(user.id);
 
-      const formattedItems: ContentItem[] = data.map((item: any) => ({
+      if (profileData?.creator_name) {
+        setCreatorName(profileData.creator_name);
+      }
+
+      const formattedItems: ContentItem[] = contentData.map((item: any) => ({
         id: item.id,
         title: item.title,
         status: item.status,
@@ -76,9 +93,11 @@ export default function DashboardPage() {
       }));
 
       setItems(formattedItems);
+      setAssessment(assessmentData);
+      setConnectedPlatforms(platformData as ConnectedPlatform[]);
     }
 
-    loadDashboardItems();
+    loadDashboardData();
   }, [user]);
 
   /* =========================
@@ -105,9 +124,29 @@ export default function DashboardPage() {
     (item) => item.priority === "High" && item.status !== "Posted"
   );
 
-  const scheduledCount = items.filter((item) => item.status === "Scheduled").length;
+  const scheduledCount = items.filter(
+    (item) => item.status === "Scheduled"
+  ).length;
+
   const postedCount = items.filter((item) => item.status === "Posted").length;
+
   const activeCount = items.filter((item) => item.status !== "Posted").length;
+
+  /* =========================
+     INTELLIGENCE DATA
+  ========================= */
+
+  const creatorHealth = getCreatorHealthStatus(assessment, items);
+
+  const workflowPressure = getWorkflowPressureAnalysis(items);
+
+  const suggestedActions = getSuggestedActions(
+    assessment,
+    items,
+    connectedPlatforms
+  );
+
+  const platformStatus = getPlatformStatus(connectedPlatforms);
 
   /* =========================
      RENDER
@@ -131,7 +170,7 @@ export default function DashboardPage() {
             </h1>
 
             <p className="text-zinc-400 text-lg">
-              Here is your creator snapshot for today.
+              Here is your creator intelligence snapshot for today.
             </p>
           </div>
 
@@ -163,10 +202,108 @@ export default function DashboardPage() {
           </div>
 
           {/* =========================
+             INTELLIGENCE OVERVIEW
+          ========================= */}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <DashboardCard title="Creator Health Status">
+              <div className="space-y-3">
+                <p className="text-3xl font-bold text-white">
+                  {creatorHealth.status}
+                </p>
+
+                <p className="text-zinc-400">{creatorHealth.message}</p>
+
+                <p className="text-sm text-zinc-500">
+                  Based on current workload, overdue items, priority pressure,
+                  and creator capacity.
+                </p>
+              </div>
+            </DashboardCard>
+
+            <DashboardCard title="Workflow Pressure">
+              <div className="grid grid-cols-2 gap-4 text-zinc-300">
+                <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
+                  <p className="text-sm text-zinc-500">Overdue</p>
+                  <p className="text-3xl font-bold text-white">
+                    {workflowPressure.overdueCount}
+                  </p>
+                </div>
+
+                <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
+                  <p className="text-sm text-zinc-500">High Priority</p>
+                  <p className="text-3xl font-bold text-white">
+                    {workflowPressure.highPriorityCount}
+                  </p>
+                </div>
+
+                <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
+                  <p className="text-sm text-zinc-500">Drafting</p>
+                  <p className="text-3xl font-bold text-white">
+                    {workflowPressure.draftingCount}
+                  </p>
+                </div>
+
+                <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
+                  <p className="text-sm text-zinc-500">Editing</p>
+                  <p className="text-3xl font-bold text-white">
+                    {workflowPressure.editingCount}
+                  </p>
+                </div>
+              </div>
+            </DashboardCard>
+          </div>
+
+          {/* =========================
              DASHBOARD DETAILS
           ========================= */}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <DashboardCard title="AI Suggested Actions">
+              <div className="space-y-3">
+                {suggestedActions.map((action, index) => (
+                  <div
+                    key={index}
+                    className="bg-zinc-950 border border-zinc-800 rounded-xl p-4"
+                  >
+                    <p className="text-zinc-300">{action}</p>
+                  </div>
+                ))}
+              </div>
+            </DashboardCard>
+
+            <DashboardCard title="Platform Status">
+              {platformStatus.length === 0 ? (
+                <p className="text-zinc-400">
+                  No platforms connected yet. Add at least one platform so
+                  Creator Brain can begin tracking creator context.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {platformStatus.map((platform) => (
+                    <div
+                      key={platform.platform}
+                      className="bg-zinc-950 border border-zinc-800 rounded-xl p-4 flex items-center justify-between"
+                    >
+                      <p className="font-semibold text-white">
+                        {platform.platform}
+                      </p>
+
+                      <p
+                        className={
+                          platform.connected
+                            ? "text-green-400 text-sm"
+                            : "text-zinc-500 text-sm"
+                        }
+                      >
+                        {platform.connected ? "Connected" : "Not connected"}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </DashboardCard>
+
             <DashboardCard title="Upcoming Content">
               {upcomingItems.length === 0 ? (
                 <p className="text-zinc-400">No upcoming due dates yet.</p>
@@ -178,6 +315,7 @@ export default function DashboardPage() {
                       className="bg-zinc-950 border border-zinc-800 rounded-xl p-4"
                     >
                       <p className="font-semibold text-white">{item.title}</p>
+
                       <p className="text-sm text-zinc-500 mt-1">
                         Due: {item.dueDate} • Priority: {item.priority}
                       </p>
@@ -198,6 +336,7 @@ export default function DashboardPage() {
                       className="bg-red-950 border border-red-900 rounded-xl p-4"
                     >
                       <p className="font-semibold text-red-200">{item.title}</p>
+
                       <p className="text-sm text-red-300 mt-1">
                         Overdue since {item.dueDate}
                       </p>
@@ -210,6 +349,7 @@ export default function DashboardPage() {
                       className="bg-zinc-950 border border-yellow-800 rounded-xl p-4"
                     >
                       <p className="font-semibold text-white">{item.title}</p>
+
                       <p className="text-sm text-yellow-400 mt-1">
                         High priority • {item.status}
                       </p>
@@ -221,40 +361,50 @@ export default function DashboardPage() {
 
             <DashboardCard title="Creator Brain Check-In">
               <p className="text-zinc-300 mb-4">
-                You currently have {activeCount} active content items. Keep
-                moving ideas through the board instead of letting them pile up
-                in one stage.
+                You currently have {activeCount} active content items.
               </p>
 
-              <p className="text-zinc-400">
-                Burnout check: if too many items become high priority or
-                overdue, reduce output pressure and focus on your strongest
-                concepts first.
+              <p className="text-zinc-400 mb-4">
+                Current health read: {creatorHealth.status}. Use this as a
+                workload signal, not a judgment. The goal is sustainable creator
+                momentum.
+              </p>
+
+              <p className="text-zinc-500 text-sm">
+                Future versions will combine this with calendar behavior,
+                platform analytics, content performance, and wellness logs.
               </p>
             </DashboardCard>
 
             <DashboardCard title="Quick Actions">
               <div className="flex flex-wrap gap-3">
-                <a
+                <Link
                   href="/content-board"
                   className="bg-white text-black px-4 py-2 rounded-xl font-semibold hover:bg-zinc-300 transition"
                 >
                   Open Content Board
-                </a>
+                </Link>
 
-                <a
+                <Link
                   href="/content-review"
                   className="bg-zinc-800 text-white px-4 py-2 rounded-xl font-semibold hover:bg-zinc-700 transition"
                 >
                   Review Content
-                </a>
+                </Link>
 
-                <a
-                  href="/analytics"
+                <Link
+                  href="/connected-platforms"
                   className="bg-zinc-800 text-white px-4 py-2 rounded-xl font-semibold hover:bg-zinc-700 transition"
                 >
-                  Analyze Analytics
-                </a>
+                  Connected Platforms
+                </Link>
+
+                <Link
+                  href="/creator-assessment"
+                  className="bg-zinc-800 text-white px-4 py-2 rounded-xl font-semibold hover:bg-zinc-700 transition"
+                >
+                  Creator Assessment
+                </Link>
               </div>
             </DashboardCard>
           </div>
