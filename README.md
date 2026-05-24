@@ -1,4 +1,4 @@
-Creator Brain OS — v0.17
+Creator Brain OS — v0.18
 AI-powered creator operating system for content strategy, workflow management, creator intelligence, burnout prevention, scheduling, and platform-aware creator coaching.
 
 Current Core Features
@@ -170,6 +170,12 @@ Workflow pressure analysis
 Suggested creator actions
 Platform connection status
 Burnout risk indicators
+
+Creator Coach page
+Behavior snapshot memory
+Historical consistency trends
+Momentum trend tracking
+Burnout trend tracking
 
 Health states:
 

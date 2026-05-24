@@ -80,6 +80,13 @@ export default function Sidebar() {
   Creator Assessment
 </Link>
 
+<Link
+  href="/creator-coach"
+  className="block rounded-xl px-3 py-2 text-zinc-300 hover:bg-zinc-900 hover:text-white"
+>
+  Creator Coach
+</Link>
+
         <Link
           href="/notifications"
           className="block rounded-xl px-3 py-2 text-zinc-300 hover:bg-zinc-900 hover:text-white"
