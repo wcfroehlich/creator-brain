@@ -35,6 +35,13 @@ import {
   getBurnoutTrend,
 } from "@/lib/behavior-history";
 
+import BehaviorHistoryChart from "@/components/BehaviorHistoryChart";
+
+import {
+  getPredictedBurnoutRisk,
+  getPredictedConsistencyDirection,
+} from "@/lib/predictive-intelligence";
+
 /* =========================
    PAGE
 ========================= */
@@ -125,6 +132,18 @@ export default function CreatorCoachPage() {
   const momentumTrend = getMomentumTrend(snapshots);
 
   const burnoutTrend = getBurnoutTrend(snapshots);
+
+  /* =========================
+   PREDICTIVE ANALYSIS
+========================= */
+
+const predictedBurnout =
+getPredictedBurnoutRisk(snapshots);
+
+const predictedConsistency =
+getPredictedConsistencyDirection(
+  snapshots
+);
 
   /* =========================
      SNAPSHOT MEMORY
@@ -292,6 +311,68 @@ export default function CreatorCoachPage() {
               </p>
             </DashboardCard>
           </div>
+
+{/* =========================
+   HISTORY CHARTS
+========================= */}
+
+<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+  <BehaviorHistoryChart
+    snapshots={snapshots}
+    dataKey="consistency_score"
+    title="Consistency History"
+    color="bg-green-500"
+  />
+
+  <BehaviorHistoryChart
+    snapshots={snapshots}
+    dataKey="missed_schedule_count"
+    title="Missed Schedule History"
+    color="bg-red-500"
+  />
+
+</div>
+
+{/* =========================
+   PREDICTIVE INTELLIGENCE
+========================= */}
+
+<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+  <DashboardCard title="Predicted Burnout Risk">
+
+    <div className="space-y-3">
+
+      <p className="text-3xl font-bold text-white">
+        {predictedBurnout.risk}
+      </p>
+
+      <p className="text-zinc-400">
+        {predictedBurnout.message}
+      </p>
+
+    </div>
+
+  </DashboardCard>
+
+  <DashboardCard title="Predicted Consistency Direction">
+
+    <div className="space-y-3">
+
+      <p className="text-3xl font-bold text-white">
+        {predictedConsistency.direction}
+      </p>
+
+      <p className="text-zinc-400">
+        {predictedConsistency.message}
+      </p>
+
+    </div>
+
+  </DashboardCard>
+
+</div>
 
           {/* =========================
              WORKLOAD SNAPSHOT
