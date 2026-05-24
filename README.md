@@ -1,4 +1,4 @@
-Creator Brain OS — v0.16
+Creator Brain OS — v0.17
 AI-powered creator operating system for content strategy, workflow management, creator intelligence, burnout prevention, scheduling, and platform-aware creator coaching.
 
 Current Core Features
@@ -283,6 +283,37 @@ Posting consistency tracking
 Missed schedule detection
 Burnout prediction
 Schedule pressure analysis
+
+## Behavioral Intelligence Layer
+
+Tracks:
+- creator consistency
+- missed schedules
+- workload pressure
+- creator momentum
+- schedule realism
+
+Purpose:
+Allows Creator Brain to evaluate creator behavior patterns over time instead of only storing scheduling data.
+
+## Recommendation Engine
+
+Grounded recommendation system based on:
+- consistency score
+- missed schedules
+- creator workload
+- creator capacity
+- creator momentum
+
+Current architecture:
+- rules-based intelligence
+- deterministic recommendation generation
+
+Future roadmap:
+- AI-enhanced recommendations
+- creator-specific learning
+- predictive burnout analysis
+- adaptive creator coaching
 
 Platform Analytics
 

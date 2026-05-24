@@ -22,6 +22,17 @@ import { getContentItems } from "@/lib/supabase/content";
 
 import { generateCalendarDays } from "@/lib/calendar-utils";
 
+import {
+  getConsistencyScore,
+  getMissedScheduleCount,
+  getSchedulePressure,
+  getCreatorMomentum,
+} from "@/lib/calendar-intelligence";
+
+import { getCreatorAssessment } from "@/lib/supabase/assessments";
+
+import { getCreatorRecommendations } from "@/lib/creator-recommendations";
+
 /* =========================
    TYPES
 ========================= */
@@ -79,6 +90,8 @@ export default function CalendarPage() {
 
   const [contentItems, setContentItems] = useState<any[]>([]);
 
+  const [assessment, setAssessment] = useState<any>(null);
+
   /* =========================
      LOAD EVENTS
   ========================= */
@@ -90,6 +103,9 @@ export default function CalendarPage() {
       const data = await getCalendarEvents(user.id);
   
       const contentData = await getContentItems(user.id);
+
+      const assessmentData = await getCreatorAssessment(user.id);
+setAssessment(assessmentData);
   
       setEvents(data);
   
@@ -209,6 +225,32 @@ const unifiedCalendarItems = [
   a.scheduled_date.localeCompare(b.scheduled_date)
 );
 
+const consistencyScore = getConsistencyScore(events);
+
+const missedScheduleCount = getMissedScheduleCount(events);
+
+const schedulePressure = getSchedulePressure(
+  events,
+  assessment?.hours_per_week || 0
+);
+
+const creatorMomentum = getCreatorMomentum(consistencyScore);
+
+const creatorRecommendations =
+  getCreatorRecommendations({
+    consistencyScore,
+
+    missedScheduleCount,
+
+    pressureLevel:
+      schedulePressure.level,
+
+    momentum: creatorMomentum,
+
+    availableHours:
+      assessment?.hours_per_week || 0,
+  });
+
 const currentDate = new Date();
 
 const currentYear = currentDate.getFullYear();
@@ -271,6 +313,57 @@ function getItemsForDay(day: number) {
               {statusMessage}
             </div>
           )}
+
+{/* =========================
+   CALENDAR INTELLIGENCE
+========================= */}
+
+<div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+  <DashboardCard title="Consistency">
+    <p className="text-4xl font-bold text-white">{consistencyScore}%</p>
+    <p className="text-zinc-400 text-sm mt-2">
+      Completed scheduled calendar events.
+    </p>
+  </DashboardCard>
+
+  <DashboardCard title="Missed">
+    <p className="text-4xl font-bold text-white">{missedScheduleCount}</p>
+    <p className="text-zinc-400 text-sm mt-2">
+      Past events not marked complete.
+    </p>
+  </DashboardCard>
+
+  <DashboardCard title="Pressure">
+    <p className="text-3xl font-bold text-white">{schedulePressure.level}</p>
+    <p className="text-zinc-400 text-sm mt-2">
+      {schedulePressure.message}
+    </p>
+  </DashboardCard>
+
+  <DashboardCard title="Momentum">
+    <p className="text-3xl font-bold text-white">{creatorMomentum}</p>
+    <p className="text-zinc-400 text-sm mt-2">
+      Based on schedule completion behavior.
+    </p>
+  </DashboardCard>
+</div>
+
+<DashboardCard title="Creator Brain Recommendations">
+  <div className="space-y-3">
+    {creatorRecommendations.map(
+      (recommendation, index) => (
+        <div
+          key={index}
+          className="bg-zinc-950 border border-zinc-800 rounded-xl p-4"
+        >
+          <p className="text-zinc-200">
+            {recommendation}
+          </p>
+        </div>
+      )
+    )}
+  </div>
+</DashboardCard>
 
           {/* =========================
              CREATE EVENT
