@@ -42,6 +42,18 @@ import {
   getPredictedConsistencyDirection,
 } from "@/lib/predictive-intelligence";
 
+import { getAdaptiveStrategy } from "@/lib/adaptive-strategy";
+
+import { getContentBottlenecks } from "@/lib/content-bottlenecks";
+
+import { getPlatformStrategy } from "@/lib/platform-strategy";
+
+import { getConnectedPlatforms } from "@/lib/supabase/platforms";
+
+import { getCreatorEnergyState } from "@/lib/creator-energy";
+
+import { getRecoveryRecommendation } from "@/lib/recovery-recommendations";
+
 /* =========================
    PAGE
 ========================= */
@@ -57,6 +69,10 @@ export default function CreatorCoachPage() {
   const [loading, setLoading] = useState(true);
   const [hasSavedSnapshot, setHasSavedSnapshot] = useState(false);
 
+  const [connectedPlatforms, setConnectedPlatforms] =
+  useState<any[]>([]);
+  
+
   /* =========================
      LOAD DATA
   ========================= */
@@ -70,17 +86,20 @@ export default function CreatorCoachPage() {
         contentData,
         assessmentData,
         snapshotData,
+        platformData,
       ] = await Promise.all([
         getCalendarEvents(user.id),
         getContentItems(user.id),
         getCreatorAssessment(user.id),
         getBehaviorSnapshots(user.id),
+        getConnectedPlatforms(user.id),
       ]);
 
       setEvents(calendarData || []);
       setContentItems(contentData || []);
       setAssessment(assessmentData);
       setSnapshots(snapshotData || []);
+      setConnectedPlatforms(platformData || []);
 
       setLoading(false);
     }
@@ -144,6 +163,68 @@ const predictedConsistency =
 getPredictedConsistencyDirection(
   snapshots
 );
+
+/* =========================
+   ADAPTIVE STRATEGY
+========================= */
+
+const adaptiveStrategy = getAdaptiveStrategy({
+  consistencyScore,
+
+  pressureLevel: schedulePressure.level,
+
+  activeContent,
+
+  momentum: momentumTrend,
+});
+
+/* =========================
+   CREATOR ENERGY
+========================= */
+
+const creatorEnergy =
+  getCreatorEnergyState({
+    pressureLevel:
+      schedulePressure.level,
+
+    activeContent,
+
+    missedScheduleCount,
+
+    consistencyScore,
+  });
+
+/* =========================
+   RECOVERY RECOMMENDATIONS
+========================= */
+
+const recoveryRecommendation =
+  getRecoveryRecommendation({
+    energyState:
+      creatorEnergy.state,
+
+    pressureLevel:
+      schedulePressure.level,
+
+    missedScheduleCount,
+  });
+
+/* =========================
+   CONTENT BOTTLENECKS
+========================= */
+
+const contentBottleneck =
+  getContentBottlenecks(contentItems);
+
+/* =========================
+   PLATFORM STRATEGY
+========================= */
+
+const platformStrategy =
+  getPlatformStrategy(
+    connectedPlatforms,
+    contentItems
+  );
 
   /* =========================
      SNAPSHOT MEMORY
@@ -373,6 +454,124 @@ getPredictedConsistencyDirection(
   </DashboardCard>
 
 </div>
+
+{/* =========================
+   ADAPTIVE STRATEGY
+========================= */}
+
+<DashboardCard title="Adaptive Creator Strategy">
+  <div className="space-y-3">
+    <p className="text-3xl font-bold text-white">
+      {adaptiveStrategy.strategy}
+    </p>
+
+    <p className="text-zinc-400">
+      {adaptiveStrategy.recommendation}
+    </p>
+  </div>
+</DashboardCard>
+
+{/* =========================
+   CONTENT BOTTLENECKS
+========================= */}
+
+<DashboardCard title="Content Pipeline Intelligence">
+
+  <div className="space-y-3">
+
+    <p className="text-3xl font-bold text-white">
+      {contentBottleneck.bottleneck}
+    </p>
+
+    <p className="text-zinc-400">
+      {contentBottleneck.recommendation}
+    </p>
+
+  </div>
+
+</DashboardCard>
+
+
+
+{/* =========================
+   PLATFORM STRATEGY
+========================= */}
+
+<DashboardCard title="Platform Strategy Intelligence">
+
+  <div className="space-y-3">
+
+    <p className="text-3xl font-bold text-white">
+      {platformStrategy.strategy}
+    </p>
+
+    <p className="text-zinc-400">
+      {platformStrategy.recommendation}
+    </p>
+
+  </div>
+
+</DashboardCard>
+
+{/* =========================
+   CREATOR ENERGY
+========================= */}
+
+<DashboardCard title="Creator Energy State">
+
+  <div className="space-y-4">
+
+    <div>
+
+      <p className="text-5xl font-bold text-white">
+        {creatorEnergy.score}
+      </p>
+
+      <p className="text-zinc-500 text-sm mt-1">
+        Energy Score
+      </p>
+
+    </div>
+
+    <div>
+
+      <p className="text-2xl font-bold text-white">
+        {creatorEnergy.state}
+      </p>
+
+    </div>
+
+    <p className="text-zinc-400">
+      {creatorEnergy.guidance}
+    </p>
+
+  </div>
+
+</DashboardCard>
+
+{/* =========================
+   RECOVERY RECOMMENDATIONS
+========================= */}
+
+<DashboardCard title="Recovery Intelligence">
+
+  <div className="space-y-4">
+
+    <div>
+
+      <p className="text-3xl font-bold text-white">
+        {recoveryRecommendation.recoveryMode}
+      </p>
+
+    </div>
+
+    <p className="text-zinc-400">
+      {recoveryRecommendation.recommendation}
+    </p>
+
+  </div>
+
+</DashboardCard>
 
           {/* =========================
              WORKLOAD SNAPSHOT

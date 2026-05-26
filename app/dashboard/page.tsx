@@ -6,13 +6,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-
 import DashboardCard from "@/components/DashboardCard";
 import ScoreCard from "@/components/ScoreCard";
 import ProtectedRoute from "@/components/ProtectedRoute";
-
 import { useAuth } from "@/context/AuthContext";
-
 import { getCreatorProfile } from "@/lib/supabase/profile";
 import { getContentItems } from "@/lib/supabase/content";
 import { getConnectedPlatforms } from "@/lib/supabase/platforms";
@@ -24,6 +21,26 @@ import {
   getSuggestedActions,
   getPlatformStatus,
 } from "@/lib/dashboard-intelligence";
+
+import PlatformStatusCard from "@/components/dashboard/PlatformStatusCard";
+import UpcomingContentCard from "@/components/dashboard/UpcomingContentCard";
+import QuickActionsCard from "@/components/dashboard/QuickActionsCard";
+import CreatorHealthCard from "@/components/dashboard/CreatorHealthCard";
+import WorkflowPressureCard from "@/components/dashboard/WorkflowPressureCard";
+import SuggestedActionsCard from "@/components/dashboard/SuggestedActionsCard";
+import NeedsAttentionCard from "@/components/dashboard/NeedsAttentionCard";
+import CreatorCheckInCard from "@/components/dashboard/CreatorCheckInCard";
+import AnalyticsSnapshotCard from "@/components/dashboard/AnalyticsSnapshotCard";
+import { getPlatformMetrics } from "@/lib/supabase/platform-metrics";
+import TodayFocusCard from "@/components/dashboard/TodayFocusCard";
+import ContentPipelineSnapshotCard from "@/components/dashboard/ContentPipelineSnapshotCard";
+import SystemReadinessCard from "@/components/dashboard/SystemReadinessCard";
+import MomentumSignalCard from "@/components/dashboard/MomentumSignalCard";
+import CreatorOSHubCard from "@/components/dashboard/CreatorOSHubCard";
+import RecentActivityCard from "@/components/dashboard/RecentActivityCard";
+import CreatorBrainInsightsCard from "@/components/dashboard/CreatorBrainInsightsCard";
+
+import { generateCreatorBrainInsights } from "@/lib/creator-brain-insights";
 
 /* =========================
    TYPES
@@ -66,6 +83,7 @@ export default function DashboardPage() {
   const [connectedPlatforms, setConnectedPlatforms] = useState<
     ConnectedPlatform[]
   >([]);
+  const [metrics, setMetrics] = useState<any[]>([]);
 
   /* =========================
      CLOUD DASHBOARD DATA
@@ -79,6 +97,7 @@ export default function DashboardPage() {
       const contentData = await getContentItems(user.id);
       const assessmentData = await getCreatorAssessment(user.id);
       const platformData = await getConnectedPlatforms(user.id);
+      const metricsData = await getPlatformMetrics(user.id);
 
       if (profileData?.creator_name) {
         setCreatorName(profileData.creator_name);
@@ -95,7 +114,9 @@ export default function DashboardPage() {
       setItems(formattedItems);
       setAssessment(assessmentData);
       setConnectedPlatforms(platformData as ConnectedPlatform[]);
+      setMetrics(metricsData || []);
     }
+    
 
     loadDashboardData();
   }, [user]);
@@ -132,6 +153,8 @@ export default function DashboardPage() {
 
   const activeCount = items.filter((item) => item.status !== "Posted").length;
 
+  const connectedPlatformCount = connectedPlatforms.length;
+
   /* =========================
      INTELLIGENCE DATA
   ========================= */
@@ -147,6 +170,14 @@ export default function DashboardPage() {
   );
 
   const platformStatus = getPlatformStatus(connectedPlatforms);
+
+  const creatorBrainInsights =
+  generateCreatorBrainInsights({
+    items,
+    metrics,
+    connectedPlatforms,
+    assessment,
+  });
 
   /* =========================
      RENDER
@@ -201,213 +232,79 @@ export default function DashboardPage() {
             />
           </div>
 
+          <TodayFocusCard
+  overdueCount={overdueItems.length}
+  highPriorityCount={highPriorityItems.length}
+  activeCount={activeCount}
+  connectedPlatformCount={connectedPlatformCount}
+/>
+
           {/* =========================
              INTELLIGENCE OVERVIEW
           ========================= */}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <DashboardCard title="Creator Health Status">
-              <div className="space-y-3">
-                <p className="text-3xl font-bold text-white">
-                  {creatorHealth.status}
-                </p>
+          <CreatorHealthCard
+  creatorHealth={creatorHealth}
+/>
 
-                <p className="text-zinc-400">{creatorHealth.message}</p>
+<WorkflowPressureCard
+  workflowPressure={workflowPressure}
+/>
 
-                <p className="text-sm text-zinc-500">
-                  Based on current workload, overdue items, priority pressure,
-                  and creator capacity.
-                </p>
-              </div>
-            </DashboardCard>
-
-            <DashboardCard title="Workflow Pressure">
-              <div className="grid grid-cols-2 gap-4 text-zinc-300">
-                <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
-                  <p className="text-sm text-zinc-500">Overdue</p>
-                  <p className="text-3xl font-bold text-white">
-                    {workflowPressure.overdueCount}
-                  </p>
-                </div>
-
-                <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
-                  <p className="text-sm text-zinc-500">High Priority</p>
-                  <p className="text-3xl font-bold text-white">
-                    {workflowPressure.highPriorityCount}
-                  </p>
-                </div>
-
-                <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
-                  <p className="text-sm text-zinc-500">Drafting</p>
-                  <p className="text-3xl font-bold text-white">
-                    {workflowPressure.draftingCount}
-                  </p>
-                </div>
-
-                <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
-                  <p className="text-sm text-zinc-500">Editing</p>
-                  <p className="text-3xl font-bold text-white">
-                    {workflowPressure.editingCount}
-                  </p>
-                </div>
-              </div>
-            </DashboardCard>
           </div>
 
-          {/* =========================
-             DASHBOARD DETAILS
-          ========================= */}
+         
+{/* =========================
+   DASHBOARD DETAILS
+========================= */}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <DashboardCard title="AI Suggested Actions">
-              <div className="space-y-3">
-                {suggestedActions.map((action, index) => (
-                  <div
-                    key={index}
-                    className="bg-zinc-950 border border-zinc-800 rounded-xl p-4"
-                  >
-                    <p className="text-zinc-300">{action}</p>
-                  </div>
-                ))}
-              </div>
-            </DashboardCard>
+<div className="space-y-6">
 
-            <DashboardCard title="Platform Status">
-              {platformStatus.length === 0 ? (
-                <p className="text-zinc-400">
-                  No platforms connected yet. Add at least one platform so
-                  Creator Brain can begin tracking creator context.
-                </p>
-              ) : (
-                <div className="space-y-3">
-                  {platformStatus.map((platform) => (
-                    <div
-                      key={platform.platform}
-                      className="bg-zinc-950 border border-zinc-800 rounded-xl p-4 flex items-center justify-between"
-                    >
-                      <p className="font-semibold text-white">
-                        {platform.platform}
-                      </p>
+<CreatorBrainInsightsCard
+  insights={creatorBrainInsights}
+/>
 
-                      <p
-                        className={
-                          platform.connected
-                            ? "text-green-400 text-sm"
-                            : "text-zinc-500 text-sm"
-                        }
-                      >
-                        {platform.connected ? "Connected" : "Not connected"}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </DashboardCard>
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <MomentumSignalCard
+      activeCount={activeCount}
+      postedCount={postedCount}
+      scheduledCount={scheduledCount}
+      overdueCount={overdueItems.length}
+    />
 
-            <DashboardCard title="Upcoming Content">
-              {upcomingItems.length === 0 ? (
-                <p className="text-zinc-400">No upcoming due dates yet.</p>
-              ) : (
-                <div className="space-y-3">
-                  {upcomingItems.map((item) => (
-                    <div
-                      key={item.id}
-                      className="bg-zinc-950 border border-zinc-800 rounded-xl p-4"
-                    >
-                      <p className="font-semibold text-white">{item.title}</p>
+    <AnalyticsSnapshotCard metrics={metrics} />
+  </div>
 
-                      <p className="text-sm text-zinc-500 mt-1">
-                        Due: {item.dueDate} • Priority: {item.priority}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </DashboardCard>
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <CreatorOSHubCard />
 
-            <DashboardCard title="Needs Attention">
-              {overdueItems.length === 0 && highPriorityItems.length === 0 ? (
-                <p className="text-zinc-400">Nothing urgent right now.</p>
-              ) : (
-                <div className="space-y-3">
-                  {overdueItems.map((item) => (
-                    <div
-                      key={`overdue-${item.id}`}
-                      className="bg-red-950 border border-red-900 rounded-xl p-4"
-                    >
-                      <p className="font-semibold text-red-200">{item.title}</p>
+    <SuggestedActionsCard
+      suggestedActions={suggestedActions}
+    />
+  </div>
 
-                      <p className="text-sm text-red-300 mt-1">
-                        Overdue since {item.dueDate}
-                      </p>
-                    </div>
-                  ))}
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <NeedsAttentionCard
+      overdueItems={overdueItems}
+      highPriorityItems={highPriorityItems}
+    />
 
-                  {highPriorityItems.map((item) => (
-                    <div
-                      key={`priority-${item.id}`}
-                      className="bg-zinc-950 border border-yellow-800 rounded-xl p-4"
-                    >
-                      <p className="font-semibold text-white">{item.title}</p>
+    <UpcomingContentCard
+      upcomingItems={upcomingItems}
+    />
+  </div>
 
-                      <p className="text-sm text-yellow-400 mt-1">
-                        High priority • {item.status}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </DashboardCard>
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <ContentPipelineSnapshotCard
+      items={items}
+    />
 
-            <DashboardCard title="Creator Brain Check-In">
-              <p className="text-zinc-300 mb-4">
-                You currently have {activeCount} active content items.
-              </p>
+    <QuickActionsCard />
+  </div>
 
-              <p className="text-zinc-400 mb-4">
-                Current health read: {creatorHealth.status}. Use this as a
-                workload signal, not a judgment. The goal is sustainable creator
-                momentum.
-              </p>
+</div>
 
-              <p className="text-zinc-500 text-sm">
-                Future versions will combine this with calendar behavior,
-                platform analytics, content performance, and wellness logs.
-              </p>
-            </DashboardCard>
-
-            <DashboardCard title="Quick Actions">
-              <div className="flex flex-wrap gap-3">
-                <Link
-                  href="/content-board"
-                  className="bg-white text-black px-4 py-2 rounded-xl font-semibold hover:bg-zinc-300 transition"
-                >
-                  Open Content Board
-                </Link>
-
-                <Link
-                  href="/content-review"
-                  className="bg-zinc-800 text-white px-4 py-2 rounded-xl font-semibold hover:bg-zinc-700 transition"
-                >
-                  Review Content
-                </Link>
-
-                <Link
-                  href="/connected-platforms"
-                  className="bg-zinc-800 text-white px-4 py-2 rounded-xl font-semibold hover:bg-zinc-700 transition"
-                >
-                  Connected Platforms
-                </Link>
-
-                <Link
-                  href="/creator-assessment"
-                  className="bg-zinc-800 text-white px-4 py-2 rounded-xl font-semibold hover:bg-zinc-700 transition"
-                >
-                  Creator Assessment
-                </Link>
-              </div>
-            </DashboardCard>
-          </div>
         </div>
       </main>
     </ProtectedRoute>
