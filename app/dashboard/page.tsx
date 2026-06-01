@@ -10,10 +10,12 @@ import MorningBriefing from "@/components/morning-briefing/MorningBriefing";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useAuth } from "@/context/AuthContext";
 import { buildMorningBriefing } from "@/lib/morning-briefing";
+import type { DailyCheckInStatus } from "@/lib/morning-briefing";
 import { getCreatorAssessment } from "@/lib/supabase/assessments";
 import { getBehaviorSnapshots } from "@/lib/supabase/behavior-snapshots";
 import { getCalendarEvents } from "@/lib/supabase/calendar";
 import { getContentItems } from "@/lib/supabase/content";
+import { getCreatorContext } from "@/lib/supabase/creator-context";
 import { getConnectedPlatforms } from "@/lib/supabase/platforms";
 import { getPlatformMetrics } from "@/lib/supabase/platform-metrics";
 import { getCreatorProfile } from "@/lib/supabase/profile";
@@ -30,6 +32,7 @@ type DashboardData = {
   metrics: any[];
   calendarEvents: any[];
   behaviorSnapshots: any[];
+  creatorContext: any;
 };
 
 /* =========================
@@ -47,9 +50,13 @@ export default function DashboardPage() {
     metrics: [],
     calendarEvents: [],
     behaviorSnapshots: [],
+    creatorContext: null,
   });
 
   const [loading, setLoading] = useState(true);
+  const [dailyCheckIn, setDailyCheckIn] = useState<
+    DailyCheckInStatus | undefined
+  >();
 
   useEffect(() => {
     async function loadDashboardData() {
@@ -65,6 +72,7 @@ export default function DashboardPage() {
         metrics,
         calendarEvents,
         behaviorSnapshots,
+        creatorContext,
       ] = await Promise.all([
         getCreatorProfile(user.id),
         getContentItems(user.id),
@@ -73,6 +81,7 @@ export default function DashboardPage() {
         getPlatformMetrics(user.id),
         getCalendarEvents(user.id),
         getBehaviorSnapshots(user.id),
+        getCreatorContext(user.id),
       ]);
 
       setDashboardData({
@@ -83,6 +92,7 @@ export default function DashboardPage() {
         metrics: metrics || [],
         calendarEvents: calendarEvents || [],
         behaviorSnapshots: behaviorSnapshots || [],
+        creatorContext,
       });
 
       setLoading(false);
@@ -91,7 +101,10 @@ export default function DashboardPage() {
     loadDashboardData();
   }, [user]);
 
-  const briefing = buildMorningBriefing(dashboardData);
+  const briefing = buildMorningBriefing({
+    ...dashboardData,
+    dailyCheckIn,
+  });
 
   return (
     <ProtectedRoute>
@@ -100,7 +113,11 @@ export default function DashboardPage() {
           <p className="text-zinc-400">Preparing your Morning Briefing...</p>
         </main>
       ) : (
-        <MorningBriefing briefing={briefing} />
+        <MorningBriefing
+          briefing={briefing}
+          dailyCheckIn={dailyCheckIn}
+          onDailyCheckInChange={setDailyCheckIn}
+        />
       )}
     </ProtectedRoute>
   );

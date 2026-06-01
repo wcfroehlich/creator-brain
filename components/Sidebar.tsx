@@ -126,6 +126,13 @@ export default function Sidebar() {
         </Link>
 
         <Link
+          href="/creator-context"
+          className="block rounded-xl px-3 py-2 text-zinc-300 hover:bg-zinc-900 hover:text-white"
+        >
+          Creator Context
+        </Link>
+
+        <Link
           href="/settings"
           className="block rounded-xl px-3 py-2 text-zinc-300 hover:bg-zinc-900 hover:text-white"
         >

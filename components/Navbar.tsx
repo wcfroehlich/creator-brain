@@ -40,6 +40,10 @@ export default function Navbar() {
           Profile
         </Link>
 
+        <Link href="/creator-context" className="text-zinc-300 hover:text-white">
+          Context
+        </Link>
+
         <Link href="/settings" className="text-zinc-300 hover:text-white">
           Settings
         </Link>
