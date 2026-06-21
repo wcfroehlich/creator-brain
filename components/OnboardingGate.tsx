@@ -22,6 +22,13 @@ import {
   isCreatorAssessmentComplete,
 } from "@/lib/onboarding";
 
+const publicRoutes = [
+  "/",
+  "/login",
+  "/auth-test",
+  "/test-supabase",
+];
+
 /* =========================
    ONBOARDING GATE
 ========================= */
@@ -43,7 +50,7 @@ export default function OnboardingGate({
      AUTH
   ========================= */
 
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
 
   /* =========================
      STATE
@@ -57,7 +64,20 @@ export default function OnboardingGate({
 
   useEffect(() => {
     async function checkOnboarding() {
-      if (!user) return;
+      if (publicRoutes.includes(pathname)) {
+        setIsChecking(false);
+        return;
+      }
+
+      if (loading) {
+        setIsChecking(true);
+        return;
+      }
+
+      if (!user) {
+        setIsChecking(false);
+        return;
+      }
 
       const profile = await getCreatorProfile(user.id);
 
@@ -106,7 +126,7 @@ export default function OnboardingGate({
     }
 
     checkOnboarding();
-  }, [user, pathname, router]);
+  }, [user, loading, pathname, router]);
 
   /* =========================
      LOADING
