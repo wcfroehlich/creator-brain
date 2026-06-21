@@ -5,6 +5,7 @@ import type {
   DailyCheckInStatus,
   MorningBriefing as MorningBriefingData,
 } from "@/lib/morning-briefing";
+import type { DailyCheckIn as SavedDailyCheckIn } from "@/lib/supabase/daily-checkins";
 
 function getUrgencyClass(urgency: string) {
   if (urgency === "High") return "border-red-900 bg-red-950 text-red-100";
@@ -22,12 +23,20 @@ function getToneClass(tone: string) {
 
 export default function MorningBriefing({
   briefing,
+  userId,
   dailyCheckIn,
+  dailyCheckInNotes,
   onDailyCheckInChange,
+  onDailyCheckInNotesChange,
+  onDailyCheckInSaved,
 }: {
   briefing: MorningBriefingData;
+  userId?: string;
   dailyCheckIn?: DailyCheckInStatus;
+  dailyCheckInNotes: string;
   onDailyCheckInChange: (value: DailyCheckInStatus) => void;
+  onDailyCheckInNotesChange: (value: string) => void;
+  onDailyCheckInSaved: (value: SavedDailyCheckIn) => void;
 }) {
   return (
     <main className="min-h-screen bg-black text-white">
@@ -48,8 +57,12 @@ export default function MorningBriefing({
         </div>
 
         <DailyCheckIn
+          userId={userId}
           value={dailyCheckIn}
+          notes={dailyCheckInNotes}
           onChange={onDailyCheckInChange}
+          onNotesChange={onDailyCheckInNotesChange}
+          onSaved={onDailyCheckInSaved}
         />
 
         <ExecutiveSummary summary={briefing.executiveSummary} />

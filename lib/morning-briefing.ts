@@ -1,3 +1,5 @@
+import type { CreatorState, ReasonCode } from "@/lib/creator-state";
+
 export type BriefingContentStatus =
   | "Ideas"
   | "Drafting"
@@ -79,6 +81,11 @@ type BuildMorningBriefingInput = {
   calendarEvents?: any[];
   behaviorSnapshots?: any[];
   dailyCheckIn?: DailyCheckInStatus;
+  savedDailyCheckIn?: {
+    capacity: DailyCheckInStatus;
+    notes: string | null;
+  } | null;
+  creatorState?: CreatorState;
 };
 
 function normalizeContentItem(item: any): BriefingContentItem {
@@ -104,6 +111,131 @@ function getCapacityLabel(dailyCheckIn?: DailyCheckInStatus) {
   return "not set";
 }
 
+function getEffectiveCapacity({
+  savedDailyCheckIn,
+  dailyCheckIn,
+}: {
+  savedDailyCheckIn?: { capacity: DailyCheckInStatus; notes: string | null } | null;
+  dailyCheckIn?: DailyCheckInStatus;
+}) {
+  return savedDailyCheckIn?.capacity || dailyCheckIn;
+}
+
+function getReasonSignal(reason: ReasonCode): MorningBriefingListItem {
+  const signals: Record<ReasonCode, MorningBriefingListItem> = {
+    creator_context_missing: {
+      id: "reason-creator-context-missing",
+      title: "Creator context needed",
+      detail:
+        "Recommendations will improve after setup because Creator Brain will know your ambition, constraints, capacity, and success definition.",
+      tone: "warning",
+    },
+    daily_capacity_overloaded: {
+      id: "reason-daily-capacity-overloaded",
+      title: "Capacity is overloaded",
+      detail: "Today should favor recovery and pressure relief over output.",
+      tone: "warning",
+    },
+    daily_capacity_limited: {
+      id: "reason-daily-capacity-limited",
+      title: "Capacity is limited",
+      detail: "The day should be scoped around one finishable move.",
+      tone: "warning",
+    },
+    low_weekly_capacity: {
+      id: "reason-low-weekly-capacity",
+      title: "Weekly capacity is tight",
+      detail: "Recommendations should protect focus and avoid expansion.",
+      tone: "warning",
+    },
+    overdue_content: {
+      id: "reason-overdue-content",
+      title: "Overdue work detected",
+      detail: "Overdue content is creating the clearest operating pressure.",
+      tone: "warning",
+    },
+    high_priority_load: {
+      id: "reason-high-priority-load",
+      title: "High-priority load is active",
+      detail: "Multiple high-priority items are competing for attention.",
+      tone: "warning",
+    },
+    too_many_active_items: {
+      id: "reason-too-many-active-items",
+      title: "Active workload is heavy",
+      detail: "Too many active items can weaken focus and follow-through.",
+      tone: "warning",
+    },
+    missed_calendar_events: {
+      id: "reason-missed-calendar-events",
+      title: "Missed calendar pressure",
+      detail: "Past scheduled work is not fully complete.",
+      tone: "warning",
+    },
+    upcoming_calendar_pressure: {
+      id: "reason-upcoming-calendar-pressure",
+      title: "Calendar pressure is building",
+      detail: "Upcoming scheduled commitments may compress creator capacity.",
+      tone: "warning",
+    },
+    primary_platform_mismatch: {
+      id: "reason-primary-platform-mismatch",
+      title: "Primary platform mismatch",
+      detail: "Active work is not clearly aligned to the primary platform.",
+      tone: "warning",
+    },
+    no_connected_platforms: {
+      id: "reason-no-connected-platforms",
+      title: "Platform context missing",
+      detail: "Connect a platform to make operating guidance more specific.",
+      tone: "warning",
+    },
+    content_direction_missing: {
+      id: "reason-content-direction-missing",
+      title: "Content direction needed",
+      detail: "Some active content needs a clearer viewer promise.",
+      tone: "warning",
+    },
+    burnout_trigger_present: {
+      id: "reason-burnout-trigger-present",
+      title: "Burnout risk context available",
+      detail: "Known pressure triggers should shape today's pace.",
+      tone: "warning",
+    },
+    no_active_content: {
+      id: "reason-no-active-content",
+      title: "No active content",
+      detail: "The next useful move is to choose or add one concrete item.",
+      tone: "neutral",
+    },
+  };
+
+  return signals[reason];
+}
+
+function getModeLabel(mode: CreatorState["recommended_mode"]) {
+  const labels: Record<CreatorState["recommended_mode"], string> = {
+    execute: "Execute",
+    focus: "Focus",
+    reduce_pressure: "Reduce pressure",
+    recover: "Recover",
+    setup_context: "Set up context",
+    plan_next_move: "Plan next move",
+  };
+
+  return labels[mode];
+}
+
+function getStatePriorityLimit(creatorState?: CreatorState) {
+  if (!creatorState) return null;
+  if (creatorState.recommended_mode === "recover") return 2;
+  if (creatorState.recommended_mode === "focus") return 3;
+  if (creatorState.capacity_status === "limited") return 3;
+  if (creatorState.capacity_status === "overloaded") return 2;
+
+  return 5;
+}
+
 function getGreeting(name?: string) {
   const hour = new Date().getHours();
   const timeGreeting =
@@ -112,7 +244,16 @@ function getGreeting(name?: string) {
   return `${timeGreeting}${name ? `, ${name}` : ""}. Here is what matters today.`;
 }
 
-function getCurrentMission(profile: any, assessment: any, creatorContext?: any) {
+function getCurrentMission(
+  profile: any,
+  assessment: any,
+  creatorContext?: any,
+  creatorState?: CreatorState
+) {
+  if (creatorState) {
+    return creatorState.mission_focus.detail;
+  }
+
   if (creatorContext?.primary_goal && creatorContext?.success_definition) {
     return `Move toward ${creatorContext.primary_goal} without losing sight of what success actually means: ${creatorContext.success_definition}.`;
   }
@@ -139,6 +280,7 @@ function getRecommendedFocus({
   connectedPlatforms,
   dailyCheckIn,
   creatorContext,
+  creatorState,
 }: {
   overdueItems: BriefingContentItem[];
   highPriorityItems: BriefingContentItem[];
@@ -146,7 +288,15 @@ function getRecommendedFocus({
   connectedPlatforms: any[];
   dailyCheckIn?: DailyCheckInStatus;
   creatorContext?: any;
+  creatorState?: CreatorState;
 }) {
+  if (creatorState) {
+    return {
+      title: creatorState.recommended_first_action.title,
+      detail: creatorState.recommended_first_action.detail,
+    };
+  }
+
   const lowRealityCapacity =
     creatorContext?.realistic_weekly_hours &&
     creatorContext.realistic_weekly_hours <= 5;
@@ -237,18 +387,25 @@ function getPriorityStack({
   upcomingItems,
   dailyCheckIn,
   creatorContext,
+  creatorState,
 }: {
   overdueItems: BriefingContentItem[];
   highPriorityItems: BriefingContentItem[];
   upcomingItems: BriefingContentItem[];
   dailyCheckIn?: DailyCheckInStatus;
   creatorContext?: any;
+  creatorState?: CreatorState;
 }) {
   const priorities: MorningBriefingPriority[] = [
     ...overdueItems.map((item) => ({
       id: `overdue-${item.id}`,
       title: item.title,
       reason:
+        creatorState?.recommended_mode === "recover"
+          ? `Recovery-mode pressure relief target. Overdue since ${item.dueDate}`
+          : creatorState?.recommended_mode === "reduce_pressure"
+          ? `Operating pressure target. Overdue since ${item.dueDate}`
+          :
         dailyCheckIn === "overloaded"
           ? `Pressure relief target. Overdue since ${item.dueDate}`
           : `Overdue since ${item.dueDate}`,
@@ -258,6 +415,9 @@ function getPriorityStack({
       id: `priority-${item.id}`,
       title: item.title,
       reason:
+        creatorState?.recommended_mode === "focus"
+          ? `Focus-mode next step for high-priority ${item.status.toLowerCase()} work`
+          :
         creatorContext?.primary_platform &&
         item.platform === creatorContext.primary_platform
           ? `Supports your primary platform focus: ${creatorContext.primary_platform}`
@@ -276,6 +436,9 @@ function getPriorityStack({
       urgency: "Low" as const,
     })),
   ];
+
+  const stateLimit = getStatePriorityLimit(creatorState);
+  if (stateLimit !== null) return priorities.slice(0, stateLimit);
 
   if (dailyCheckIn === "overloaded") return priorities.slice(0, 2);
   if (dailyCheckIn === "limited") return priorities.slice(0, 3);
@@ -463,14 +626,36 @@ function getRecentSignals({
   highPriorityCount,
   behaviorSnapshots,
   dailyCheckIn,
+  savedDailyCheckIn,
   creatorContext,
+  creatorState,
 }: {
   overdueCount: number;
   highPriorityCount: number;
   behaviorSnapshots: any[];
   dailyCheckIn?: DailyCheckInStatus;
+  savedDailyCheckIn?: {
+    capacity: DailyCheckInStatus;
+    notes: string | null;
+  } | null;
   creatorContext?: any;
+  creatorState?: CreatorState;
 }): MorningBriefingListItem[] {
+  if (creatorState) {
+    const signals = creatorState.reason_codes.map(getReasonSignal);
+    const topSignals = signals.slice(0, 4);
+    const directionSignal = getReasonSignal("content_direction_missing");
+    const needsDirectionSignal =
+      creatorState.signals.activeContentMissingCreativeDirection > 0 &&
+      !topSignals.some((signal) => signal.id === directionSignal.id);
+
+    if (topSignals.length > 0) {
+      return needsDirectionSignal
+        ? [...topSignals.slice(0, 3), directionSignal]
+        : topSignals;
+    }
+  }
+
   const signals: MorningBriefingListItem[] = [];
 
   if (!creatorContext) {
@@ -483,12 +668,19 @@ function getRecentSignals({
     });
   }
 
-  if (dailyCheckIn) {
+  const effectiveCapacity = getEffectiveCapacity({
+    savedDailyCheckIn,
+    dailyCheckIn,
+  });
+
+  if (effectiveCapacity) {
     signals.push({
       id: "signal-capacity",
       title: "Capacity check-in received",
-      detail: `Today's capacity is ${getCapacityLabel(dailyCheckIn)}.`,
-      tone: dailyCheckIn === "clear" ? "good" : "warning",
+      detail: savedDailyCheckIn?.notes
+        ? `Today's capacity is ${effectiveCapacity}. Note: ${savedDailyCheckIn.notes}`
+        : `Today's capacity is ${effectiveCapacity}.`,
+      tone: effectiveCapacity === "clear" ? "good" : "warning",
     });
   }
 
@@ -548,7 +740,9 @@ function getExecutiveSummary({
   connectedPlatformCount,
   recommendedFocus,
   dailyCheckIn,
+  savedDailyCheckIn,
   creatorContext,
+  creatorState,
 }: {
   activeCount: number;
   overdueCount: number;
@@ -557,9 +751,60 @@ function getExecutiveSummary({
   connectedPlatformCount: number;
   recommendedFocus: { title: string; detail: string };
   dailyCheckIn?: DailyCheckInStatus;
+  savedDailyCheckIn?: {
+    capacity: DailyCheckInStatus;
+    notes: string | null;
+  } | null;
   creatorContext?: any;
+  creatorState?: CreatorState;
 }): MorningBriefingExecutiveSummary {
-  const capacity = getCapacityLabel(dailyCheckIn);
+  const effectiveCapacity = getEffectiveCapacity({
+    savedDailyCheckIn,
+    dailyCheckIn,
+  });
+
+  if (creatorState) {
+    const topSignal = creatorState.reason_codes[0];
+    const changed = topSignal
+      ? getReasonSignal(topSignal).detail
+      : "Recent signals look stable; no urgent change is standing out.";
+
+    return {
+      situation: `Creator Brain reads the current operating mode as ${getModeLabel(
+        creatorState.recommended_mode
+      ).toLowerCase()}. Workload pressure is ${
+        creatorState.workload_pressure
+      }, calendar pressure is ${creatorState.calendar_pressure}, and burnout risk is ${
+        creatorState.burnout_risk
+      }.`,
+      changed,
+      matters:
+        creatorState.recommended_mode === "recover"
+          ? "This matters because pushing output today would increase strain. The best move is pressure relief."
+          : creatorState.recommended_mode === "reduce_pressure"
+          ? "This matters because the operating condition is asking for simplification before expansion."
+          : creatorState.recommended_mode === "focus"
+          ? "This matters because capacity is constrained, so a smaller finished step is more valuable than a bigger plan."
+          : creatorState.recommended_mode === "setup_context"
+          ? "This matters because stronger recommendations need the creator's real operating context."
+          : creatorState.recommended_mode === "plan_next_move"
+          ? "This matters because the system needs one concrete item to organize around."
+          : "This matters because the system is stable enough to execute without adding unnecessary complexity.",
+      recommendation: creatorState.recommended_first_action.detail,
+      ask:
+        creatorState.recommended_mode === "setup_context"
+          ? "Complete Creator Context so I can balance ambition with real capacity and constraints."
+          : savedDailyCheckIn
+          ? savedDailyCheckIn.notes
+            ? `I am using today's saved capacity as ${savedDailyCheckIn.capacity}. I will account for this note: ${savedDailyCheckIn.notes}`
+            : `I am using today's saved capacity as ${savedDailyCheckIn.capacity}.`
+          : effectiveCapacity
+          ? `I am treating today's capacity as ${effectiveCapacity}.`
+          : "Tell me today's capacity so I can tune the briefing.",
+    };
+  }
+
+  const capacity = effectiveCapacity || "not set";
 
   const situation =
     activeCount === 0
@@ -599,6 +844,10 @@ function getExecutiveSummary({
     ask:
       !creatorContext
         ? "Complete Creator Context so I can balance ambition with your real capacity and constraints."
+        : savedDailyCheckIn
+        ? savedDailyCheckIn.notes
+          ? `I am using today's saved capacity as ${savedDailyCheckIn.capacity}. I will account for this note: ${savedDailyCheckIn.notes}`
+          : `I am using today's saved capacity as ${savedDailyCheckIn.capacity}.`
         : capacity === "not set"
         ? "Tell me today's capacity so I can tune the briefing."
         : creatorContext.best_work_time
@@ -617,6 +866,8 @@ export function buildMorningBriefing({
   calendarEvents = [],
   behaviorSnapshots = [],
   dailyCheckIn,
+  savedDailyCheckIn,
+  creatorState,
 }: BuildMorningBriefingInput): MorningBriefing {
   const items = contentItems.map(normalizeContentItem);
   const today = getToday();
@@ -642,23 +893,28 @@ export function buildMorningBriefing({
     connectedPlatforms,
     dailyCheckIn,
     creatorContext,
+    creatorState,
   });
 
   const upcomingDeadlines = getUpcomingDeadlines(upcomingItems);
+  const effectiveCapacity = getEffectiveCapacity({
+    savedDailyCheckIn,
+    dailyCheckIn,
+  });
 
   const watchList: MorningBriefingWatchItem[] = [
-    ...(dailyCheckIn
+    ...(effectiveCapacity
       ? [
           {
             label: "Today's capacity",
             detail:
-              dailyCheckIn === "clear"
+              effectiveCapacity === "clear"
                 ? "Clear"
-                : dailyCheckIn === "limited"
+                : effectiveCapacity === "limited"
                 ? "Limited"
                 : "Overloaded",
             tone:
-              dailyCheckIn === "clear"
+              effectiveCapacity === "clear"
                 ? ("good" as const)
                 : ("warning" as const),
           },
@@ -706,9 +962,51 @@ export function buildMorningBriefing({
     });
   }
 
+  if (
+    creatorState &&
+    creatorState.signals.activeContentMissingCreativeDirection > 0
+  ) {
+    const missingCount =
+      creatorState.signals.activeContentMissingCreativeDirection;
+
+    watchList.push({
+      label: "Content direction",
+      detail: `${missingCount} active item${missingCount === 1 ? "" : "s"} need clearer viewer promise.`,
+      tone: "warning",
+    });
+  }
+
+  if (creatorState) {
+    watchList.unshift(
+      {
+        label: "Operating mode",
+        detail: getModeLabel(creatorState.recommended_mode),
+        tone:
+          creatorState.recommended_mode === "recover" ||
+          creatorState.recommended_mode === "reduce_pressure"
+            ? "warning"
+            : "neutral",
+      },
+      {
+        label: "Burnout risk",
+        detail: creatorState.burnout_risk,
+        tone:
+          creatorState.burnout_risk === "high" ||
+          creatorState.burnout_risk === "critical"
+            ? "warning"
+            : "neutral",
+      }
+    );
+  }
+
   return {
     greeting: getGreeting(profile?.creator_name),
-    currentMission: getCurrentMission(profile, assessment, creatorContext),
+    currentMission: getCurrentMission(
+      profile,
+      assessment,
+      creatorContext,
+      creatorState
+    ),
     executiveSummary: getExecutiveSummary({
       activeCount,
       overdueCount: overdueItems.length,
@@ -717,7 +1015,9 @@ export function buildMorningBriefing({
       connectedPlatformCount: connectedPlatforms.length,
       recommendedFocus,
       dailyCheckIn,
+      savedDailyCheckIn,
       creatorContext,
+      creatorState,
     }),
     recommendedDecision: recommendedFocus,
     recentSignals: getRecentSignals({
@@ -725,7 +1025,9 @@ export function buildMorningBriefing({
       highPriorityCount: highPriorityItems.length,
       behaviorSnapshots,
       dailyCheckIn,
+      savedDailyCheckIn,
       creatorContext,
+      creatorState,
     }),
     upcomingDeadlines,
     calendarAwareness: getCalendarAwareness(calendarEvents, today),
@@ -741,6 +1043,7 @@ export function buildMorningBriefing({
       upcomingItems,
       dailyCheckIn,
       creatorContext,
+      creatorState,
     }),
     watchList,
     momentum: getMomentum({

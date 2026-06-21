@@ -9,13 +9,22 @@ import { useEffect, useState } from "react";
 import MorningBriefing from "@/components/morning-briefing/MorningBriefing";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useAuth } from "@/context/AuthContext";
+import { buildCreatorState } from "@/lib/creator-state";
 import { buildMorningBriefing } from "@/lib/morning-briefing";
 import type { DailyCheckInStatus } from "@/lib/morning-briefing";
 import { getCreatorAssessment } from "@/lib/supabase/assessments";
 import { getBehaviorSnapshots } from "@/lib/supabase/behavior-snapshots";
 import { getCalendarEvents } from "@/lib/supabase/calendar";
+import {
+  ContentIntelligence,
+  getContentIntelligenceForUser,
+} from "@/lib/supabase/content-intelligence";
 import { getContentItems } from "@/lib/supabase/content";
 import { getCreatorContext } from "@/lib/supabase/creator-context";
+import {
+  DailyCheckIn,
+  getTodayDailyCheckIn,
+} from "@/lib/supabase/daily-checkins";
 import { getConnectedPlatforms } from "@/lib/supabase/platforms";
 import { getPlatformMetrics } from "@/lib/supabase/platform-metrics";
 import { getCreatorProfile } from "@/lib/supabase/profile";
@@ -28,11 +37,13 @@ type DashboardData = {
   profile: any;
   assessment: any;
   contentItems: any[];
+  contentIntelligence: ContentIntelligence[];
   connectedPlatforms: any[];
   metrics: any[];
   calendarEvents: any[];
   behaviorSnapshots: any[];
   creatorContext: any;
+  savedDailyCheckIn: DailyCheckIn | null;
 };
 
 /* =========================
@@ -46,17 +57,20 @@ export default function DashboardPage() {
     profile: null,
     assessment: null,
     contentItems: [],
+    contentIntelligence: [],
     connectedPlatforms: [],
     metrics: [],
     calendarEvents: [],
     behaviorSnapshots: [],
     creatorContext: null,
+    savedDailyCheckIn: null,
   });
 
   const [loading, setLoading] = useState(true);
   const [dailyCheckIn, setDailyCheckIn] = useState<
     DailyCheckInStatus | undefined
   >();
+  const [dailyCheckInNotes, setDailyCheckInNotes] = useState("");
 
   useEffect(() => {
     async function loadDashboardData() {
@@ -67,33 +81,44 @@ export default function DashboardPage() {
       const [
         profile,
         contentItems,
+        contentIntelligence,
         assessment,
         connectedPlatforms,
         metrics,
         calendarEvents,
         behaviorSnapshots,
         creatorContext,
+        savedDailyCheckIn,
       ] = await Promise.all([
         getCreatorProfile(user.id),
         getContentItems(user.id),
+        getContentIntelligenceForUser(user.id),
         getCreatorAssessment(user.id),
         getConnectedPlatforms(user.id),
         getPlatformMetrics(user.id),
         getCalendarEvents(user.id),
         getBehaviorSnapshots(user.id),
         getCreatorContext(user.id),
+        getTodayDailyCheckIn(user.id),
       ]);
 
       setDashboardData({
         profile,
         assessment,
         contentItems: contentItems || [],
+        contentIntelligence: contentIntelligence || [],
         connectedPlatforms: connectedPlatforms || [],
         metrics: metrics || [],
         calendarEvents: calendarEvents || [],
         behaviorSnapshots: behaviorSnapshots || [],
         creatorContext,
+        savedDailyCheckIn,
       });
+
+      if (savedDailyCheckIn) {
+        setDailyCheckIn(savedDailyCheckIn.capacity);
+        setDailyCheckInNotes(savedDailyCheckIn.notes || "");
+      }
 
       setLoading(false);
     }
@@ -101,9 +126,17 @@ export default function DashboardPage() {
     loadDashboardData();
   }, [user]);
 
+  const creatorState = buildCreatorState({
+    ...dashboardData,
+    dailyCheckIn,
+    savedDailyCheckIn: dashboardData.savedDailyCheckIn,
+  });
+
   const briefing = buildMorningBriefing({
     ...dashboardData,
     dailyCheckIn,
+    savedDailyCheckIn: dashboardData.savedDailyCheckIn,
+    creatorState,
   });
 
   return (
@@ -115,8 +148,17 @@ export default function DashboardPage() {
       ) : (
         <MorningBriefing
           briefing={briefing}
+          userId={user?.id}
           dailyCheckIn={dailyCheckIn}
+          dailyCheckInNotes={dailyCheckInNotes}
           onDailyCheckInChange={setDailyCheckIn}
+          onDailyCheckInNotesChange={setDailyCheckInNotes}
+          onDailyCheckInSaved={(savedCheckIn) =>
+            setDashboardData((currentData) => ({
+              ...currentData,
+              savedDailyCheckIn: savedCheckIn,
+            }))
+          }
         />
       )}
     </ProtectedRoute>

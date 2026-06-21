@@ -17,6 +17,15 @@ import {
   updateContentItem,
   deleteContentItem,
 } from "@/lib/supabase/content";
+import {
+  getContentIntelligenceForUser,
+  upsertContentIntelligence,
+} from "@/lib/supabase/content-intelligence";
+import type {
+  ContentIntelligence,
+  ContentReadinessStatus,
+  CreatorConfidence,
+} from "@/lib/supabase/content-intelligence";
 
 /* =========================
    TYPES
@@ -37,6 +46,18 @@ type ContentItem = {
   priority: "Low" | "Medium" | "High";
 };
 
+type IntelligenceField =
+  | "viewer_promise"
+  | "target_audience"
+  | "content_format"
+  | "readiness_status"
+  | "creator_confidence";
+
+type IntelligenceSaveStatus = {
+  state: "idle" | "saving" | "saved" | "error";
+  message: string;
+};
+
 /* =========================
    CONSTANTS
 ========================= */
@@ -47,6 +68,25 @@ const statuses: ContentStatus[] = [
   "Editing",
   "Scheduled",
   "Posted",
+];
+
+const readinessOptions: {
+  value: ContentReadinessStatus;
+  label: string;
+}[] = [
+  { value: "needs_direction", label: "Needs Direction" },
+  { value: "ready_to_draft", label: "Ready to Draft" },
+  { value: "ready_to_edit", label: "Ready to Edit" },
+  { value: "ready_to_publish", label: "Ready to Publish" },
+];
+
+const confidenceOptions: {
+  value: CreatorConfidence;
+  label: string;
+}[] = [
+  { value: "low", label: "Low Confidence" },
+  { value: "medium", label: "Medium Confidence" },
+  { value: "high", label: "High Confidence" },
 ];
 
 /* =========================
@@ -81,6 +121,12 @@ export default function ContentBoardPage() {
   const [newIdea, setNewIdea] = useState("");
   const [items, setItems] = useState<ContentItem[]>([]);
   const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
+  const [contentIntelligence, setContentIntelligence] = useState<
+    Record<string, ContentIntelligence>
+  >({});
+  const [intelligenceSaveStatus, setIntelligenceSaveStatus] = useState<
+    Record<string, IntelligenceSaveStatus>
+  >({});
   
 
   /* =========================
@@ -97,7 +143,19 @@ export default function ContentBoardPage() {
     async function loadItems() {
       if (!user) return;
 
-      const data = await getContentItems(user.id);
+      const [data, intelligenceData] = await Promise.all([
+        getContentItems(user.id),
+        getContentIntelligenceForUser(user.id),
+      ]);
+
+      setContentIntelligence(
+        Object.fromEntries(
+          intelligenceData.map((intelligence) => [
+            intelligence.content_item_id,
+            intelligence,
+          ])
+        )
+      );
 
       if (data && data.length > 0) {
         const formattedItems = data.map((item: any) => ({
@@ -114,6 +172,8 @@ export default function ContentBoardPage() {
         }));
         
         setItems(formattedItems);
+      } else {
+        setItems([]);
       }
     }
 
@@ -191,7 +251,7 @@ export default function ContentBoardPage() {
     });
   }
   
-   async function updateItem(
+  async function updateItem(
     id: string,
     field: "platform" | "hook" | "cta" | "notes" | "dueDate" | "priority",
     value: string
@@ -219,6 +279,66 @@ export default function ContentBoardPage() {
     await updateContentItem(id, {
       [dbFieldMap[field]]: field === "dueDate" && value === "" ? null : value,
     });
+  }
+
+  async function updateContentDirection(
+    itemId: string,
+    field: IntelligenceField,
+    value: string
+  ) {
+    if (!user) return;
+
+    const currentIntelligence = contentIntelligence[itemId];
+    const nextIntelligence: ContentIntelligence = {
+      ...currentIntelligence,
+      user_id: user.id,
+      content_item_id: itemId,
+      viewer_promise: currentIntelligence?.viewer_promise || null,
+      target_audience: currentIntelligence?.target_audience || null,
+      content_format: currentIntelligence?.content_format || null,
+      readiness_status: currentIntelligence?.readiness_status || null,
+      creator_confidence: currentIntelligence?.creator_confidence || null,
+      brain_notes: currentIntelligence?.brain_notes || null,
+      [field]: value || null,
+    };
+
+    setContentIntelligence((current) => ({
+      ...current,
+      [itemId]: nextIntelligence,
+    }));
+    setIntelligenceSaveStatus((current) => ({
+      ...current,
+      [itemId]: {
+        state: "saving",
+        message: "Saving creative direction...",
+      },
+    }));
+
+    const savedIntelligence = await upsertContentIntelligence(nextIntelligence);
+
+    if (!savedIntelligence) {
+      setIntelligenceSaveStatus((current) => ({
+        ...current,
+        [itemId]: {
+          state: "error",
+          message: "Could not save creative direction.",
+        },
+      }));
+
+      return;
+    }
+
+    setContentIntelligence((current) => ({
+      ...current,
+      [itemId]: savedIntelligence,
+    }));
+    setIntelligenceSaveStatus((current) => ({
+      ...current,
+      [itemId]: {
+        state: "saved",
+        message: "Creative direction saved.",
+      },
+    }));
   }
 
   async function deleteItem(id: string) {
@@ -317,7 +437,11 @@ export default function ContentBoardPage() {
                 <div className="space-y-3">
                   {items
                     .filter((item) => item.status === status)
-                    .map((item) => (
+                    .map((item) => {
+                      const intelligence = contentIntelligence[item.id];
+                      const saveStatus = intelligenceSaveStatus[item.id];
+
+                      return (
                       <div
                         key={item.id}
                         className="bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-zinc-300"
@@ -423,6 +547,117 @@ export default function ContentBoardPage() {
                             />
 
                             {/* =========================
+                               CREATIVE DIRECTION
+                            ========================= */}
+
+                            <div className="bg-zinc-950 border border-zinc-800 rounded-lg p-3 space-y-3">
+                              <div className="flex items-center justify-between gap-3">
+                                <p className="text-sm font-semibold text-white">
+                                  Creative Direction
+                                </p>
+
+                                {saveStatus && (
+                                  <p
+                                    className={`text-xs ${
+                                      saveStatus.state === "error"
+                                        ? "text-red-300"
+                                        : saveStatus.state === "saved"
+                                        ? "text-emerald-300"
+                                        : "text-zinc-500"
+                                    }`}
+                                  >
+                                    {saveStatus.message}
+                                  </p>
+                                )}
+                              </div>
+
+                              <textarea
+                                className="w-full h-20 bg-black border border-zinc-800 p-2 rounded-lg text-sm text-zinc-100"
+                                placeholder="Viewer promise"
+                                value={intelligence?.viewer_promise || ""}
+                                onChange={(e) =>
+                                  updateContentDirection(
+                                    item.id,
+                                    "viewer_promise",
+                                    e.target.value
+                                  )
+                                }
+                              />
+
+                              <input
+                                className="w-full bg-black border border-zinc-800 p-2 rounded-lg text-sm text-zinc-100"
+                                placeholder="Target audience"
+                                value={intelligence?.target_audience || ""}
+                                onChange={(e) =>
+                                  updateContentDirection(
+                                    item.id,
+                                    "target_audience",
+                                    e.target.value
+                                  )
+                                }
+                              />
+
+                              <input
+                                className="w-full bg-black border border-zinc-800 p-2 rounded-lg text-sm text-zinc-100"
+                                placeholder="Content format"
+                                value={intelligence?.content_format || ""}
+                                onChange={(e) =>
+                                  updateContentDirection(
+                                    item.id,
+                                    "content_format",
+                                    e.target.value
+                                  )
+                                }
+                              />
+
+                              <div className="grid grid-cols-1 gap-3">
+                                <select
+                                  className="w-full bg-black border border-zinc-800 p-2 rounded-lg text-sm text-zinc-100"
+                                  value={intelligence?.readiness_status || ""}
+                                  onChange={(e) =>
+                                    updateContentDirection(
+                                      item.id,
+                                      "readiness_status",
+                                      e.target.value
+                                    )
+                                  }
+                                >
+                                  <option value="">Readiness status</option>
+                                  {readinessOptions.map((option) => (
+                                    <option
+                                      key={option.value}
+                                      value={option.value}
+                                    >
+                                      {option.label}
+                                    </option>
+                                  ))}
+                                </select>
+
+                                <select
+                                  className="w-full bg-black border border-zinc-800 p-2 rounded-lg text-sm text-zinc-100"
+                                  value={intelligence?.creator_confidence || ""}
+                                  onChange={(e) =>
+                                    updateContentDirection(
+                                      item.id,
+                                      "creator_confidence",
+                                      e.target.value
+                                    )
+                                  }
+                                >
+                                  <option value="">Creator confidence</option>
+                                  {confidenceOptions.map((option) => (
+                                    <option
+                                      key={option.value}
+                                      value={option.value}
+                                    >
+                                      {option.label}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            </div>
+
+                            {/* =========================
                                SAVED AI ANALYSIS
                             ========================= */}
 
@@ -477,7 +712,8 @@ export default function ContentBoardPage() {
                           </button>
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
 
                   {/* =========================
                      EMPTY COLUMN STATE
