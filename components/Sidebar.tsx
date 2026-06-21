@@ -74,6 +74,13 @@ export default function Sidebar() {
         </Link>
 
         <Link
+          href="/trends"
+          className="block rounded-xl px-3 py-2 text-zinc-300 hover:bg-zinc-900 hover:text-white"
+        >
+          Trends
+        </Link>
+
+        <Link
   href="/creator-assessment"
   className="block rounded-xl px-3 py-2 text-zinc-300 hover:bg-zinc-900 hover:text-white"
 >

@@ -196,6 +196,20 @@ function getReasonSignal(reason: ReasonCode): MorningBriefingListItem {
       detail: "Some active content needs a clearer viewer promise.",
       tone: "warning",
     },
+    trend_opportunity_available: {
+      id: "reason-trend-opportunity-available",
+      title: "Trend opportunity available",
+      detail:
+        "At least one trend signal matches your creator context and current capacity.",
+      tone: "good",
+    },
+    trend_chasing_risk: {
+      id: "reason-trend-chasing-risk",
+      title: "Trend-chasing risk",
+      detail:
+        "A trend signal looks too effort-heavy for the current operating state.",
+      tone: "warning",
+    },
     burnout_trigger_present: {
       id: "reason-burnout-trigger-present",
       title: "Burnout risk context available",
@@ -648,8 +662,16 @@ function getRecentSignals({
     const needsDirectionSignal =
       creatorState.signals.activeContentMissingCreativeDirection > 0 &&
       !topSignals.some((signal) => signal.id === directionSignal.id);
+    const trendSignal = getReasonSignal("trend_opportunity_available");
+    const needsTrendSignal =
+      creatorState.signals.actionableTrendCount > 0 &&
+      !topSignals.some((signal) => signal.id === trendSignal.id);
 
     if (topSignals.length > 0) {
+      if (needsTrendSignal) {
+        return [...topSignals.slice(0, 3), trendSignal];
+      }
+
       return needsDirectionSignal
         ? [...topSignals.slice(0, 3), directionSignal]
         : topSignals;
@@ -973,6 +995,16 @@ export function buildMorningBriefing({
       label: "Content direction",
       detail: `${missingCount} active item${missingCount === 1 ? "" : "s"} need clearer viewer promise.`,
       tone: "warning",
+    });
+  }
+
+  if (creatorState && creatorState.signals.actionableTrendCount > 0) {
+    const trendCount = creatorState.signals.actionableTrendCount;
+
+    watchList.push({
+      label: "Trend opportunity",
+      detail: `${trendCount} trend${trendCount === 1 ? "" : "s"} match your creator context and capacity.`,
+      tone: "good",
     });
   }
 

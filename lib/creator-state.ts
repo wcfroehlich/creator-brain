@@ -23,6 +23,8 @@ export type ReasonCode =
   | "primary_platform_mismatch"
   | "no_connected_platforms"
   | "content_direction_missing"
+  | "trend_opportunity_available"
+  | "trend_chasing_risk"
   | "burnout_trigger_present"
   | "no_active_content";
 
@@ -54,6 +56,8 @@ export type CreatorState = {
     missedCalendarCount: number;
     upcomingCalendarCount: number;
     activeContentMissingCreativeDirection: number;
+    actionableTrendCount: number;
+    highFitTrendCount: number;
     realisticWeeklyHours: number | null;
     hasCreatorContext: boolean;
   };
@@ -65,6 +69,7 @@ type BuildCreatorStateInput = {
   creatorContext?: any;
   contentItems: any[];
   contentIntelligence?: any[];
+  assessedTrendSignals?: any[];
   connectedPlatforms: any[];
   calendarEvents?: any[];
   dailyCheckIn?: "clear" | "limited" | "overloaded";
@@ -444,6 +449,7 @@ export function buildCreatorState({
   creatorContext,
   contentItems,
   contentIntelligence = [],
+  assessedTrendSignals = [],
   connectedPlatforms,
   calendarEvents = [],
   dailyCheckIn,
@@ -472,6 +478,24 @@ export function buildCreatorState({
 
     return !intelligence || !intelligence.viewer_promise;
   }).length;
+  const activeTrendAssessments = assessedTrendSignals.filter(
+    ({ trend }) => trend.status !== "archived" && trend.status !== "used"
+  );
+  const actionableTrendCount = activeTrendAssessments.filter(
+    ({ assessment }) => assessment.recommendation === "act_today"
+  ).length;
+  const highFitTrendCount = activeTrendAssessments.filter(
+    ({ assessment }) =>
+      assessment.audience_fit >= 60 &&
+      assessment.brand_fit >= 60 &&
+      assessment.opportunity_score >= 65
+  ).length;
+  const trendChasingRisk = activeTrendAssessments.some(
+    ({ assessment }) =>
+      assessment.effort >= 70 &&
+      (assessment.recommendation === "skip" ||
+        assessment.reason_codes.includes("capacity_overloaded"))
+  );
 
   const missedCalendarCount = calendarEvents.filter(
     (event) =>
@@ -510,6 +534,12 @@ export function buildCreatorState({
   if (connectedPlatforms.length === 0) addReason(reasonCodes, "no_connected_platforms");
   if (activeContentMissingCreativeDirection > 0) {
     addReason(reasonCodes, "content_direction_missing");
+  }
+  if (actionableTrendCount > 0) {
+    addReason(reasonCodes, "trend_opportunity_available");
+  }
+  if (trendChasingRisk) {
+    addReason(reasonCodes, "trend_chasing_risk");
   }
   if (creatorContext?.burnout_triggers) addReason(reasonCodes, "burnout_trigger_present");
   if (activeItems.length === 0) addReason(reasonCodes, "no_active_content");
@@ -597,6 +627,8 @@ export function buildCreatorState({
       missedCalendarCount,
       upcomingCalendarCount,
       activeContentMissingCreativeDirection,
+      actionableTrendCount,
+      highFitTrendCount,
       realisticWeeklyHours,
       hasCreatorContext,
     },

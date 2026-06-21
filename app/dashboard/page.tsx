@@ -11,6 +11,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import { useAuth } from "@/context/AuthContext";
 import { buildCreatorState } from "@/lib/creator-state";
 import { buildMorningBriefing } from "@/lib/morning-briefing";
+import { assessTrendSignal } from "@/lib/trend-intelligence";
 import type { DailyCheckInStatus } from "@/lib/morning-briefing";
 import { getCreatorAssessment } from "@/lib/supabase/assessments";
 import { getBehaviorSnapshots } from "@/lib/supabase/behavior-snapshots";
@@ -28,6 +29,10 @@ import {
 import { getConnectedPlatforms } from "@/lib/supabase/platforms";
 import { getPlatformMetrics } from "@/lib/supabase/platform-metrics";
 import { getCreatorProfile } from "@/lib/supabase/profile";
+import {
+  getTrendSignalsForUser,
+  TrendSignal,
+} from "@/lib/supabase/trend-signals";
 
 /* =========================
    TYPES
@@ -38,6 +43,7 @@ type DashboardData = {
   assessment: any;
   contentItems: any[];
   contentIntelligence: ContentIntelligence[];
+  trendSignals: TrendSignal[];
   connectedPlatforms: any[];
   metrics: any[];
   calendarEvents: any[];
@@ -58,6 +64,7 @@ export default function DashboardPage() {
     assessment: null,
     contentItems: [],
     contentIntelligence: [],
+    trendSignals: [],
     connectedPlatforms: [],
     metrics: [],
     calendarEvents: [],
@@ -82,6 +89,7 @@ export default function DashboardPage() {
         profile,
         contentItems,
         contentIntelligence,
+        trendSignals,
         assessment,
         connectedPlatforms,
         metrics,
@@ -93,6 +101,7 @@ export default function DashboardPage() {
         getCreatorProfile(user.id),
         getContentItems(user.id),
         getContentIntelligenceForUser(user.id),
+        getTrendSignalsForUser(user.id),
         getCreatorAssessment(user.id),
         getConnectedPlatforms(user.id),
         getPlatformMetrics(user.id),
@@ -107,6 +116,7 @@ export default function DashboardPage() {
         assessment,
         contentItems: contentItems || [],
         contentIntelligence: contentIntelligence || [],
+        trendSignals: trendSignals || [],
         connectedPlatforms: connectedPlatforms || [],
         metrics: metrics || [],
         calendarEvents: calendarEvents || [],
@@ -126,8 +136,20 @@ export default function DashboardPage() {
     loadDashboardData();
   }, [user]);
 
+  const assessedTrendSignals = dashboardData.trendSignals.map((trend) => ({
+    trend,
+    assessment: assessTrendSignal({
+      trend,
+      creatorContext: dashboardData.creatorContext,
+      contentIntelligence: dashboardData.contentIntelligence,
+      dailyCapacity:
+        dashboardData.savedDailyCheckIn?.capacity || dailyCheckIn,
+    }),
+  }));
+
   const creatorState = buildCreatorState({
     ...dashboardData,
+    assessedTrendSignals,
     dailyCheckIn,
     savedDailyCheckIn: dashboardData.savedDailyCheckIn,
   });
