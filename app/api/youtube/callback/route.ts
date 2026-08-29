@@ -1,19 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
-  const searchParams =
-    request.nextUrl.searchParams;
-
+  const searchParams = request.nextUrl.searchParams;
   const code = searchParams.get("code");
 
   if (!code) {
     return NextResponse.json(
-      {
-        error: "No authorization code provided.",
-      },
-      {
-        status: 400,
-      }
+      { error: "No authorization code provided." },
+      { status: 400 }
     );
   }
 
@@ -21,38 +15,35 @@ export async function GET(request: NextRequest) {
     "https://oauth2.googleapis.com/token",
     {
       method: "POST",
-
       headers: {
-        "Content-Type":
-          "application/x-www-form-urlencoded",
+        "Content-Type": "application/x-www-form-urlencoded",
       },
-
       body: new URLSearchParams({
         code,
-
-        client_id:
-          process.env.YOUTUBE_CLIENT_ID || "",
-
-        client_secret:
-          process.env.YOUTUBE_CLIENT_SECRET || "",
-
-        redirect_uri:
-          process.env.YOUTUBE_REDIRECT_URI || "",
-
+        client_id: process.env.YOUTUBE_CLIENT_ID || "",
+        client_secret: process.env.YOUTUBE_CLIENT_SECRET || "",
+        redirect_uri: process.env.YOUTUBE_REDIRECT_URI || "",
         grant_type: "authorization_code",
       }),
     }
   );
 
-  const tokenData =
-    await tokenResponse.json();
+  if (!tokenResponse.ok) {
+    console.error(
+      "YouTube OAuth token exchange failed with status:",
+      tokenResponse.status
+    );
 
-  console.log(
-    "YOUTUBE TOKEN RESPONSE:",
-    tokenData
-  );
+    return NextResponse.json(
+      { error: "YouTube authorization failed." },
+      { status: 502 }
+    );
+  }
+
+  // Do not log OAuth token responses. Access and refresh tokens are credentials.
+  await tokenResponse.json();
 
   return NextResponse.redirect(
-    "http://localhost:3000/settings/connections"
+    new URL("/settings/connections", request.url)
   );
 }
