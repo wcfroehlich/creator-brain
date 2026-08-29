@@ -1,372 +1,169 @@
-Creator Brain OS — v0.18
-AI-powered creator operating system for content strategy, workflow management, creator intelligence, burnout prevention, scheduling, and platform-aware creator coaching.
-
-Current Core Features
-Authentication
-
-Supabase authentication
-Protected routes
-Persistent user sessions
-Logout functionality
-
-
-Creator Profile System
-Persistent creator identity system connected to Supabase.
-Stores:
-
-Creator name
-Platforms
-Content niche
-Brand voice
-Target audience
-Brand colors
-Canva links
-Asset links
-Content pillars
-Creator goals
-Creator notes
-
-Purpose:
-Provides long-term creator context for future AI intelligence and personalization.
-
-Creator Assessment System
-Persistent creator intelligence assessment connected to Supabase.
-Tracks:
-
-Available creator hours
-Creator experience level
-Editing skill level
-Storytelling skill level
-Analytics skill level
-Audio editing skill level
-Graphics skill level
-Marketing skill level
-SEO skill level
-Technical device skill level
-
-Tracks creator context:
-
-Life constraints
-Burnout concerns
-Posting goals
-Monetization stage
-Creator struggles
-
-Tracks creator setup:
-
-Gaming systems
-Streaming setup
-Capture card ownership
-External microphone ownership
-External camera ownership
-Stream gear
-
-Tracks optional life/business context:
-
-Education level
-Employment status
-Work hours
-Age range
-Location context
-Family status
-Income range
-Expense range
-Business status
-
-Sensitive context:
-
-Optional opt-out system
-Opt-out tracking
-Privacy-aware architecture
-
-Purpose:
-Allows Creator Brain to evaluate creators holistically instead of treating all creators the same.
-
-Connected Platforms System
-Creator platform management system.
-Supports:
-
-Platform connection tracking
-Duplicate prevention
-Connection status
-Platform detail pages
-Scalable future integrations
-
-Current platforms:
-
-TikTok
-YouTube
-Twitch
-Instagram
-X / Twitter
-Facebook
-Kick
-Other custom platforms
+# Creator Brain OS
+
+**v0.18 | Active prototype**
+
+Creator Brain is an AI-powered creator operating system designed to bring content strategy, workflow management, creator intelligence, scheduling, platform analytics, and creator wellness into one connected system.
+
+Rather than treating content planning, analytics, scheduling, and creator health as separate tools, Creator Brain is being designed around a persistent creator context that can inform recommendations over time.
+
+## What I'm Building
+
+Creator Brain combines a traditional application layer with deterministic intelligence and LLM-assisted analysis. The project currently includes persistent user data, workflow tracking, behavioral signals, creator-capacity modeling, AI content review, and early platform integration work.
+
+The design goal is practical: **help creators decide what to make, manage the work required to make it, understand what is working, and recognize when their workload is becoming unsustainable.**
+
+## Current Capabilities
+
+### Creator Identity & Assessment
+- Persistent creator profiles backed by Supabase
+- Platforms, niche, brand voice, audience, content pillars, goals, brand assets, and notes
+- Creator skill and experience assessment
+- Available-hours and workload context
+- Equipment and production setup tracking
+- Optional life/business context with opt-out tracking
+
+### Content Operations
+- Content board with Ideas, Drafting, Editing, Scheduled, and Posted stages
+- Priorities and due dates
+- AI analysis attached to content items
+- Workflow-stage tracking
+- Content bottleneck and workload intelligence
+
+### AI Content Review
+- OpenAI-powered content analysis through a server-side API route
+- Structured analysis of hooks, retention, emotional engagement, and optimization opportunities
+- Prompt-controlled Markdown output
+- Rules/heuristics alongside LLM-assisted analysis rather than relying on model output alone
+
+### Creator Intelligence
+- Dynamic dashboard for active, scheduled, posted, overdue, and high-priority work
+- Creator health and workflow-pressure signals
+- Behavioral history and consistency tracking
+- Momentum and burnout trend logic
+- Recommendation and recovery logic
+- Health states including Healthy Pace, Moderate Strain, Burnout Risk, and Critical Overload
+
+### Calendar & Scheduling
+- Persistent Supabase-backed creator events
+- Content due dates and calendar events in a unified timeline
+- Completion tracking and event deletion
+- Monthly calendar view
+- Source-aware scheduling data
+
+### Platform Integration
+- Connected-platform management and duplicate prevention
+- Support structure for TikTok, YouTube, Twitch, Instagram, X/Twitter, Facebook, Kick, and custom platforms
+- YouTube OAuth and analytics integration work in progress
+- Architecture intended to support future platform APIs and analytics ingestion
+
+### Authentication & Data
+- Supabase authentication
+- Protected routes and persistent sessions
+- PostgreSQL-backed application data
+- Row Level Security
+- User-scoped access policies and auth-linked ownership
+
+## Architecture
+
+```text
+Creator
+  |
+  +-- Profile & Assessment
+  +-- Connected Platforms
+  +-- Content Board
+  +-- Calendar
+  |
+  v
+Persistent Context (Supabase / PostgreSQL)
+  |
+  +-- Workflow & Behavioral Intelligence
+  +-- Rules / Heuristics
+  +-- LLM-Assisted Content Analysis
+  |
+  v
+Dashboard, Creator Coach & Recommendations
+```
+
+The architecture intentionally separates deterministic application logic from LLM-assisted features. AI is used where generative analysis adds value, while scoring, state, workflow, and behavioral logic can remain inspectable and predictable.
+
+## Tech Stack
+
+**Frontend**
+- Next.js 16
+- React 19
+- TypeScript
+- Tailwind CSS
+
+**Backend & Data**
+- Supabase
+- PostgreSQL
+- Supabase Auth / SSR
+- Next.js server routes
 
-Future roadmap:
+**AI**
+- OpenAI API
+- Structured prompt design
+- Local rules and heuristic intelligence
 
-OAuth authentication
-Analytics syncing
-Posting history
-API ingestion
-AI platform analysis
+**Development**
+- Git / GitHub
+- Modular feature-based architecture
 
+## Data Model
 
-Content Board System
-Workflow-based creator content management.
-Supports:
+Current application data includes:
 
-Ideas
-Drafting
-Editing
-Scheduled
-Posted
+- `creator_profiles`
+- `creator_assessments`
+- `connected_platforms`
+- `content_items`
+- `calendar_events`
 
-Tracks:
+The project uses authenticated ownership and Row Level Security to keep user data scoped to the appropriate account.
 
-Priorities
-Due dates
-AI analysis
-Workflow stage
+## Design Principles
 
-Purpose:
-Acts as the creator production pipeline.
+### AI should assist judgment, not replace it
+Creator Brain combines LLM output with application rules and creator context. Generated output is treated as one part of the decision system rather than an unquestioned answer.
 
-AI Content Review System
-AI-assisted creator content analysis.
-Analyzes:
+### Context matters
+A creator with five available hours per week should not receive the same recommendations as someone working full-time on content. The system is designed to incorporate capacity, experience, goals, workload, and behavioral history.
 
-Hook strength
-Retention potential
-Content effectiveness
+### Creator health is operational data
+Missed schedules, workload pressure, momentum, and consistency can be useful signals. Creator Brain treats sustainability as part of content operations instead of an afterthought.
 
-Includes:
+### One connected system beats disconnected tools
+Profile data, content workflow, scheduling, platform information, analytics, and recommendations are intended to feed the same long-term intelligence layer.
 
-AI-generated analysis
-Local scoring engine
-Markdown-rendered feedback
-Content persistence
+## Roadmap
 
-Architecture:
+Near-term development includes:
 
-Rules + heuristics currently
-Future AI-enhanced scoring planned
+- Deeper calendar intelligence and schedule-realism analysis
+- Posting consistency and missed-schedule detection
+- Expanded behavioral and burnout indicators
+- Creator-specific recommendation improvements
+- Platform analytics ingestion
+- Performance trend analysis and posting-time insights
+- Expanded Creator Coach functionality
+- Content-performance memory and pattern recognition
+- Additional calendar and creator-platform integrations
 
+## Project Status
 
-Intelligent Dashboard System
-Dynamic creator intelligence dashboard.
-Tracks:
+Creator Brain is an **active prototype**, not a finished commercial product. Some intelligence is currently deterministic/rules-based, some features use LLM-assisted analysis, and several external integrations remain under development.
 
-Active content
-Scheduled content
-Posted content
-Overdue content
-High priority workload
+That distinction is intentional: features are being built and validated incrementally rather than represented as complete before they are functional.
 
-AI intelligence layer:
+## Security Notes
 
-Creator health status
-Workflow pressure analysis
-Suggested creator actions
-Platform connection status
-Burnout risk indicators
+- Environment files are excluded from source control.
+- API credentials are read from environment variables rather than hard-coded into the repository.
+- Supabase Row Level Security and user-scoped policies are part of the data architecture.
+- External OAuth and platform integrations are still under active development and will require additional production hardening before release.
 
-Creator Coach page
-Behavior snapshot memory
-Historical consistency trends
-Momentum trend tracking
-Burnout trend tracking
+## Why This Project Exists
 
-Health states:
+Content creators increasingly work across multiple platforms while juggling ideation, production, analytics, scheduling, monetization, branding, and the risk of burnout. Creator Brain explores how AI and conventional software can work together to create a more useful operating layer for that work.
 
-Healthy Pace
-Moderate Strain
-Burnout Risk
-Critical Overload
-
-Architecture:
-
-Rules-based intelligence engine
-Future AI enhancement layer planned
-
-
-Onboarding System
-Intelligent onboarding gate system.
-Required onboarding flow:
-
-Creator Profile
-Connected Platforms
-Creator Assessment
-
-Features:
-
-Completion tracking
-Redirect enforcement
-Progress architecture
-Future onboarding UI support
-
-Purpose:
-Ensures Creator Brain has enough creator context before advanced features unlock.
-
-Calendar System
-Persistent creator scheduling system powered by Supabase.
-Supports:
-
-Creator calendar events
-Scheduled content
-Completion tracking
-Event deletion
-Unified scheduling feed
-
-Unified timeline architecture:
-
-Calendar events
-Content board due dates
-Future external calendars
-Future posting history
-
-Includes:
-
-Monthly calendar grid
-Unified creator timeline
-Source-aware events
-Color-coded timeline items
-Completion state tracking
-
-Color system:
-
-Blue = Content Board
-Purple = Calendar Event
-Green = Completed
-
-Future roadmap:
-
-Google Calendar integration
-Apple Calendar integration
-Outlook integration
-Drag-and-drop scheduling
-Posting streaks
-Consistency scoring
-Burnout timeline analysis
-Schedule realism analysis
-AI schedule recommendations
-
-
-Database Architecture
-Supabase PostgreSQL backend.
-Current tables:
-
-creator_profiles
-creator_assessments
-connected_platforms
-content_items
-calendar_events
-
-Security:
-
-Row Level Security enabled
-User-scoped access policies
-Auth-linked ownership
-
-
-Current Architecture Philosophy
-Creator Brain is being built as:
-
-creator operating system
-creator intelligence layer
-creator wellness assistant
-creator workflow manager
-creator strategy engine
-
-Goal:
-Avoid disconnected tools.
-Every system should feed long-term creator intelligence.
-
-Near-Term Roadmap
-Calendar Intelligence
-
-Posting consistency tracking
-Missed schedule detection
-Burnout prediction
-Schedule pressure analysis
-
-## Behavioral Intelligence Layer
-
-Tracks:
-- creator consistency
-- missed schedules
-- workload pressure
-- creator momentum
-- schedule realism
-
-Purpose:
-Allows Creator Brain to evaluate creator behavior patterns over time instead of only storing scheduling data.
-
-## Recommendation Engine
-
-Grounded recommendation system based on:
-- consistency score
-- missed schedules
-- creator workload
-- creator capacity
-- creator momentum
-
-Current architecture:
-- rules-based intelligence
-- deterministic recommendation generation
-
-Future roadmap:
-- AI-enhanced recommendations
-- creator-specific learning
-- predictive burnout analysis
-- adaptive creator coaching
-
-Platform Analytics
-
-Analytics ingestion
-Best posting time analysis
-Performance trend analysis
-AI performance coaching
-
-Creator Coaching
-
-Daily creator recommendations
-Workflow balancing
-Recovery suggestions
-Content strategy coaching
-
-Content Memory
-
-Learn which content performs best
-Pattern recognition
-Personalized optimization
-
-External Integrations
-
-Google Calendar
-Apple Calendar
-Outlook
-Creator platform APIs
-
-
-Tech Stack
-Frontend:
-
-Next.js
-React
-TypeScript
-Tailwind CSS
-
-Backend:
-
-Supabase
-PostgreSQL
-Supabase Auth
-
-Architecture:
-
-Modular feature-based structure
-Persistent cloud storage
-Rules-based intelligence layer
-AI-ready architecture
-
+This repository documents the ongoing build, architecture, experiments, and evolution of that system.
