@@ -105,6 +105,13 @@ export default function Sidebar() {
 
       <div className="space-y-2 mt-6">
         <Link
+          href="/studio"
+          className="block rounded-xl px-3 py-2 text-white bg-zinc-800 hover:bg-zinc-700"
+        >
+          Autonomous Studio
+        </Link>
+
+        <Link
           href="/content-review"
           className="block rounded-xl px-3 py-2 text-zinc-300 hover:bg-zinc-900 hover:text-white"
         >
